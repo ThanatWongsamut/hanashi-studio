@@ -1,0 +1,14 @@
+{
+  "name": "@hanashi/providers",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hanashi/contracts": "workspace:*",
+    "@hanashi/domain": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  }
+}

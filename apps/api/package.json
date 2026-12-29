@@ -1,0 +1,16 @@
+{
+  "name": "@hanashi/api",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hanashi/domain": "workspace:*",
+    "@hanashi/database": "workspace:*",
+    "@hanashi/providers": "workspace:*",
+    "@hanashi/contracts": "workspace:*",
+    "fastify": "^5.12.10",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

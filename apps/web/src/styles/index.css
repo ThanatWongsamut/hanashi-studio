@@ -1,0 +1,20 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import '@xyflow/react/dist/style.css' layer(base);
+@import './base.css' layer(components);
+@import './studio.css' layer(components);
+@import './library.css' layer(components);
+@import './responsive.css' layer(components);
+@import './looks.css' layer(components);
+@import './sheet.css' layer(components);
+
+@theme inline {
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-border: var(--line);
+  --color-muted: var(--warm);
+  --color-muted-foreground: var(--soft);
+  --color-primary-foreground: white;
+}

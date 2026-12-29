@@ -1,0 +1,29 @@
+import type { Account, Episode, RendererState, ScriptOptions } from '@hanashi/contracts';
+
+export interface TaskContext {
+  id: string;
+  signal: AbortSignal;
+  progress: (message: string) => void;
+}
+export interface Writer {
+  account(): Promise<Account>;
+  login(): Promise<void>;
+  generate(args: TaskContext & { options: ScriptOptions; image: Buffer }): Promise<Episode>;
+}
+export interface RenderReceipt {
+  promptId: string;
+  output: string;
+  seed?: number;
+}
+export interface RenderInput extends TaskContext {
+  image: Buffer;
+  change: string;
+  guide?: Buffer;
+  vary?: boolean;
+  receipt?: RenderReceipt;
+  onQueued?: (receipt: RenderReceipt) => Promise<void>;
+}
+export interface Renderer {
+  rendererState(pair?: boolean): Promise<RendererState>;
+  edit(input: RenderInput): Promise<string>;
+}

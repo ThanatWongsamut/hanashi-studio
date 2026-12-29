@@ -1,0 +1,12 @@
+{
+  "name": "@hanashi/domain",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hanashi/contracts": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  }
+}

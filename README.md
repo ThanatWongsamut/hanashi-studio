@@ -1,51 +1,55 @@
 # Hanashi Studio
 
-Create short Japanese stories for one listener. Start with a recurring host, change her look for the episode, then write a brief or let the portrait inspire a story. Each line includes Japanese with N5 or N4 kanji, kana, romaji and a Thai translation.
+Create a Japanese story that sounds like one familiar person telling you about her day. Start with a portrait, choose the look for this episode, then give her a story idea or select **Surprise me**. Each line includes Japanese with N5 or N4 kanji, kana, romaji and a Thai translation.
 
-[Studio guide](docs/guide.md) · [Architecture and extensions](docs/architecture.md) · [Production handover](docs/handover.md) · [Agent guide](AGENTS.md)
+[Studio guide](docs/guide.md) · [Architecture and extensions](docs/architecture.md) · [Series handover](docs/handover.md) · [Agent guide](AGENTS.md)
 
 ## Quick start
 
-You need **Node.js 20.12 or newer** and npm. The app has no package dependencies or build step. If you use nvm, run `nvm install` in the cloned folder to select [Node 22](.nvmrc) before starting.
+Use **pnpm 10.20.0**. The workspace [pins Node 24](package.json) and pnpm installs it locally. If you already have Node and npm, install pnpm once with `npm install --global pnpm@10.20.0`. With nvm, `nvm install` selects the [project version](.nvmrc).
 
 ```sh
 git clone https://github.com/ThanatWongsamut/hanashi-studio.git
 cd hanashi-studio
-npm start
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-Open **[http://127.0.0.1:8765](http://127.0.0.1:8765)**. Try **Reference sheet** on the sample host, Yui. Ten views are already filled in. Upload an image to replace one, or choose **Save prompts** to export all 32 instructions. This works without a model or GPU.
+Open **[Hanashi Studio](http://127.0.0.1:8765)**. Select **Reference sheet** on Yui, the included host. Ten views are filled in. Replace a photo, restore the previous version or save all 32 prompts. You can try this without signing in or running a GPU.
+
+**Upgrading an existing checkout?** Stop the old server. Run the last two commands in the existing folder and reopen the same address in the same browser profile. The studio reads your original portraits and settings and indexes existing `episodes/` folders automatically. Keep those folders and browser data in place.
 
 ![Hanashi Studio with Yui’s portrait, character controls and the story editor](docs/images/studio.png)
 
-## What you can do
+## Make an episode
 
-| Goal | What you need |
+| Task | What you need |
 | --- | --- |
-| Adjust a portrait, replace individual views, import an edited look or export a reference sheet | A browser and the local server |
-| Generate all 32 views from one original, regenerate a single view or change an outfit and background | [ComfyUI with a MiniMax H3 Image workflow](docs/guide.md#optional-minimax-h3-reference-editing-on-the-rtx-3090) |
-| Generate and save a conversation from **My idea** or **Surprise me** | [Codex CLI signed in with ChatGPT](docs/guide.md#connect-codex) |
-| Browse saved scripts, copy Japanese and download JSON | The local server and a saved episode |
+| Adjust or download a portrait, replace individual views, import a look or export a sheet | Local studio and a browser |
+| Generate 32 views from one original, regenerate one view or change hair, clothing and scenery | [ComfyUI with MiniMax H3 Image](docs/guide.md#optional-minimax-h3-reference-editing-on-the-rtx-3090) |
+| Turn a brief or a random incident into a story | [Codex CLI signed in with ChatGPT](docs/guide.md#connect-codex) |
+| Read saved scripts, copy Japanese and download JSON | A saved episode |
 
-Try the [cream bun story](examples/cream-buns/brief.md) and see [four annotated lines](examples/cream-buns/episode.json). **Generate script** checks the result and saves it to **Scripts** automatically.
-
-Speech, captions, motion and final video are [planned production steps](docs/handover.md#4-step-by-step-implementation). The current app ends at a styled portrait and script JSON.
+Try the [cream bun story](examples/cream-buns/brief.md) and see [four annotated lines](examples/cream-buns/episode.json). **Generate script** validates and saves the script and its exact portrait automatically. Speech, captions, motion and final video are [planned production stages](docs/handover.md#4-step-by-step-implementation).
 
 ## Where your work goes
 
-- **This browser** stores the current character, reference sheets and story settings. Use the same browser profile and address to return to them.
-- **This computer** stores each completed script and its exact preview under `episodes/`. Git ignores that directory and local workflow files.
-- **Connected services** receive the applied preview and writing context for Codex generation, or the selected images and edit prompt for ComfyUI rendering. The 32-image library stays in your browser.
+- **Browser** — The current character, individual references, undo history and story settings belong to this browser profile and address. Export important images before clearing site data.
+- **Local disk** — `episodes/` holds saved stories and portraits. `data/` holds a SQLite index, job state and temporary render files. A batch can finish with the tab closed while the server runs. Reopen the same sheet to import the results. See [storage and retention](docs/guide.md#storage-and-recovery).
+- **Connected services** — Script generation sends the applied preview and writing context to Codex. Rendering sends the selected base, optional guide and instructions to ComfyUI. Git ignores personal media, local workflows and runtime data.
 
 ## Develop
 
+This pnpm monorepo uses strict TypeScript throughout the web app, API and shared packages. Start in [React and Vite](apps/web/src), [Fastify](apps/api/src), [Zod contracts](packages/contracts/src), [Japanese and character rules](packages/domain/src), [provider adapters](packages/providers/src) or [Drizzle and SQLite](packages/database/src).
+
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Watch server modules and restart on changes. Refresh the browser after UI edits. |
-| `npm run check` | Check syntax, local documentation links and the offline test suite. |
-| `npm test` | Run tests with simulated providers and temporary local storage. |
-| `npm run examples` | Update the [32 reference prompts](examples/yui/reference-prompts.json) after changing their definitions. |
+| `pnpm dev` | Run the API and Vite together with live updates on one address. |
+| `pnpm start` | Build and serve the production UI. Use `pnpm serve` to reuse an existing build. |
+| `pnpm check` | Check types, documentation links and offline Vitest tests. |
+| `pnpm build` | Type-check the workspace and build the web app. |
+| `pnpm test:e2e` | Build and exercise the studio in Chromium. First run `pnpm exec playwright install chromium`. |
+| `pnpm examples` | Regenerate the [32 prompts](examples/yui/reference-prompts.json) and [episode schema](schemas/episode.schema.json). |
+| `pnpm media:check` | Optionally verify a sample portrait with local Python, uv, FFmpeg and ffprobe. |
 
-Start in [`src/web`](src/web) for the UI, [`src/domain`](src/domain) for Japanese and episode rules, [`src/providers`](src/providers) for external tools, and [`src/server`](src/server) for HTTP, jobs and files. See [how to add a feature](docs/architecture.md#adding-a-feature), try the [optional kanji report](examples/addons/kanji-report.js) or read [AGENTS.md](AGENTS.md) for the working conventions.
-
-Interface icons come from [Lucide](https://lucide.dev) under the [bundled license](src/web/assets/LUCIDE-LICENSE).
+Tests use isolated files and simulated providers. See [how to add a feature](docs/architecture.md#adding-a-feature) and the [kanji report example](examples/addons/kanji-report.ts). Interface icons come from [Lucide](https://lucide.dev) under the [bundled license](apps/web/public/assets/LUCIDE-LICENSE).

@@ -27,3 +27,15 @@ coverage/
 .DS_Store
 .vscode/
 .idea/
+
+# Workspace build, database, and browser test output
+.pnpm-store/
+.pnpm-debug.log
+*.tsbuildinfo
+dist/
+/data/
+/test-results/
+/playwright-report/
+*.sqlite*
+.venv/
+__pycache__/

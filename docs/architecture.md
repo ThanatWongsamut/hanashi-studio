@@ -1,105 +1,100 @@
-# Architecture and extensions
+# Hanashi Studio architecture
 
-[Quick start](../README.md#quick-start) · [Studio guide](guide.md) · [Production plan](handover.md) · [Agent guide](../AGENTS.md)
+[Quick start](../README.md#quick-start) · [Studio guide](guide.md) · [Handover](handover.md) · [Agent instructions](../AGENTS.md)
 
-Hanashi is a single-user Node.js application. The browser loads native ES modules and CSS directly. The server binds to `127.0.0.1` and supplies the UI and a small JSON API. There is no database service, bundler or plugin loader.
+One local Fastify process serves React and the API at `http://127.0.0.1:8765`. In development it mounts Vite with hot updates. For a production session, `pnpm start` builds the client and `pnpm serve` runs the TypeScript API with `tsx`. Both use the same browser origin, library and routes.
 
 ## Where to make a change
 
-| Change | Start here | Check it with |
-| --- | --- | --- |
-| N5 and N4 lists, input and episode checks | [domain/kanji.js](../src/domain/kanji.js), [domain/episode.js](../src/domain/episode.js) | [Episode tests](../tests/episode.test.js) |
-| Narration, line fields or output structure | [Writing prompt](../prompts/episode.md), [schema](../schemas/episode.schema.json), [pilot JSON](../examples/cream-buns/episode.json) | Episode tests and [script reader](../src/web/story/library.js) |
-| Reference slots, batches and guide behavior | [references.js](../src/web/character/references.js), [sheet.js](../src/web/character/sheet.js) | [Reference tests](../tests/references.test.js) and `npm run examples` |
-| Styling presets and the node editor | [look-prompt.js](../src/web/character/look-prompt.js), [looks.js](../src/web/character/looks.js), [workflow.js](../src/web/character/workflow.js) | Reference tests and a browser preview |
-| Story input, random twists or saved scripts | [story/editor.js](../src/web/story/editor.js), [story/library.js](../src/web/story/library.js) | [Server tests](../tests/server.test.js) and a browser preview |
-| Layout, dialogs and navigation | [index.html](../src/web/index.html), [styles](../src/web/styles), [web/app.js](../src/web/app.js) | [Web checks](../tests/web.test.js) and narrow and wide screens |
-| Codex flags or the ComfyUI protocol | [providers](../src/providers) | [CLI tests](../tests/codex.test.js) and [render tests](../tests/comfyui.test.js) |
-| Job validation and execution | [actions.js](../src/server/actions.js), [jobs.js](../src/server/jobs.js) | Server tests |
-| Local HTTP, files and configuration | [app.js](../src/server/app.js), [episode-store.js](../src/server/episode-store.js), [config.js](../src/server/config.js) | Server tests |
+| Area | Start here |
+| --- | --- |
+| Page layout and navigation | [App.tsx](../apps/web/src/App.tsx), [shared components](../apps/web/src/components), [Tailwind and feature styles](../apps/web/src/styles) |
+| Photo and reference sheet | [CharacterPanel](../apps/web/src/features/character/CharacterPanel.tsx), [ReferenceSheet](../apps/web/src/features/character/ReferenceSheet.tsx), [useBatch](../apps/web/src/features/character/useBatch.ts) |
+| Look editor | [LookEditor](../apps/web/src/features/character/LookEditor.tsx), [React Flow board](../apps/web/src/features/character/FlowBoard.tsx), [fields](../apps/web/src/features/character/LookFields.tsx) |
+| Story, Codex sign-in and library | [Story features](../apps/web/src/features/story), [typed API client](../apps/web/src/lib/api.ts) |
+| Shared requests and responses | [Zod contracts](../packages/contracts/src), [export command](../scripts/export-prompts.ts) |
+| Japanese and visual rules | [Episode checks](../packages/domain/src/episode.ts), [kanji](../packages/domain/src/kanji.ts), [views](../packages/domain/src/references.ts), [look prompt](../packages/domain/src/look-prompt.ts) |
+| API, configuration and jobs | [Entry point](../apps/api/src/index.ts), [server factory](../apps/api/src/app.ts), [routes](../apps/api/src/routes), [queue](../apps/api/src/jobs/queue.ts) |
+| Library and job persistence | [Drizzle schema](../packages/database/src/schema.ts), [migrations](../packages/database/migrations), [file stores](../apps/api/src/storage) |
+| Integrations | [Provider interfaces](../packages/providers/src/types.ts), [Codex](../packages/providers/src/codex.ts), [ComfyUI](../packages/providers/src/comfyui.ts), [Python worker](../workers/media/check_portrait.py) |
+
+`apps/web` imports `@hanashi/contracts` and browser-safe `@hanashi/domain` exports. Keep Node-only prompt reads in `@hanashi/domain/episode`. The API supplies provider implementations to `createStudio`. Tests substitute the providers at that boundary.
 
 ## How a request moves through the app
 
-1. [The server entry point](../src/server/index.js) creates a writer, renderer and episode store and passes them to `createStudio`. Only the entry point listens on the configured port. Tests supply substitutes and bind temporary loopback ports.
-2. [The UI entry point](../src/web/app.js) connects the portrait, look, story and library modules. [The API client](../src/web/api.js) submits an action, displays progress, polls its status and handles cancellation.
-3. The HTTP handler checks the host and origin, reads a bounded JSON body and dispatches the named action. Its synchronous `prepare(input)` validates the request before the worker is reserved.
-4. The job manager supplies `id`, `signal` and `progress(message)` to `run`. One job runs at a time. Status moves from `working` to `done` or `error`. Completed statuses expire after ten minutes or on server restart.
-5. A **script** job asks the writer for structured output. The Codex adapter checks the result and allows one repair attempt. The store writes a temporary folder and renames it after all files are ready. The browser opens the saved episode automatically.
-6. An **edit** job returns a PNG preview. An individual reference render needs **Save this view**. A batch saves each successful slot as it finishes. An episode styling change takes effect with **Use this look**.
+1. **Prepare a look.** React owns temporary choices and Zustand holds the current portrait, settings and render progress. The four desktop nodes are movable. On a narrow screen the same controls stack vertically. Both paths produce the same prompt. One selected guide can supply a feature for a paired edit.
+2. **Submit.** The client sends a PNG data URL with validated settings. Fastify checks the request origin and payload. The API returns a job ID after its first checkpoint. The local queue permits one writer and one GPU operation at a time. A second request in a busy category is rejected. This keeps bulk renders from monopolizing the script writer.
+3. **Observe.** `watchJob` reads complete snapshots over server-sent events and falls back to HTTP status requests. TanStack Query holds server state. Individual preview bytes are fetched on completion. The UI only applies a candidate after **Use this look** or **Save this view**.
+4. **Save.** A script uses the applied canvas, independent of draft styling instructions. The Codex adapter validates the response and can request one correction. The episode store writes a temporary folder, renames it atomically and indexes the summary in SQLite. The reader opens automatically.
 
-Cancellation signals the provider. A ComfyUI job already in its queue may finish independently. Batch progress comes from saved images, so **Missing only** can resume after an interruption.
+### Reference batches
+
+[The batch runner](../apps/api/src/jobs/batch.ts) derives instructions from stable numeric slot IDs. It submits each requested slot with the same source PNG. It checkpoints the current slot, ComfyUI receipt and result. A failed view is recorded and the batch continues. A completed batch may therefore include failures.
+
+Closing the browser leaves the server running. Reopening the same sheet loads its latest batch. [Per-slot records](../apps/web/src/features/character/sheet-storage.ts) include the last imported batch ID so reloading cannot overwrite a later manual replacement. **Pause** waits for the current view. After restart, an interrupted batch becomes paused. **Resume** reuses a known receipt. An unconfirmed submission is flagged for explicit retry. Cancellation stops local work, but a submitted GPU render may finish independently.
 
 ## Storage and compatibility
 
-| Location | Contents and constraints |
+| Location | Contents |
 | --- | --- |
-| IndexedDB `hanashi`, store `portraits` | Current portrait, original image, one sheet per source and one previous version per edited slot. Numeric slot IDs are persistent. |
-| Browser storage | `hanashi.settings.v1` holds the story form. `sessionStorage.activeScript` lets a refreshed tab reconnect to an active script job. |
-| `episodes/ep-<timestamp>-<suffix>/` | `episode.json` is the script, `studio.json` is the library summary and source brief, `look/approved.png` is the exact submitted preview. |
-| `workflows/` | Private ComfyUI API exports. See [workflow filenames](../workflows/README.md). |
-| [Web assets](../src/web/assets) and [examples](../examples) | Public, reproducible samples. Keep user content in ignored paths. |
+| IndexedDB `hanashi`, store `portraits` | `current`, `sheet-v1-…` per original source and individual view overrides. A saved deletion overrides a sample image. |
+| Local and session storage | `hanashi.settings.v1` stores the form. `activeScript` lets a refreshed tab follow a script. |
+| `episodes/ep-<timestamp>-<suffix>/` | `episode.json`, `studio.json` and the submitted `look/approved.png`. The startup scan indexes earlier summaries without rewriting files. |
+| `data/` | `studio.sqlite` tracks jobs and indexes scripts. A separate SQLite write lock on `owner.sqlite` protects recovery. `jobs/` stores image files. See [retention](guide.md#storage-and-recovery). |
+| `workflows/` | Private [ComfyUI API graphs](../workflows/README.md). |
 
-[Static serving](../src/server/static.js) lists approved file types under `src/web/` at startup. Restart after adding files. The `/yui.png` alias preserves the sample’s original sheet key. A new hostname or port creates a different browser storage origin.
+`HANASHI_HOME` sets the parent of `episodes/`, `data/` and `workflows/`. It defaults to the repository root. `PORT`, `CODEX_BIN` and `COMFY_URL` configure the listener and integrations. Keep `/yui.png` stable because its full URL identifies the sample sheet. The reader accepts the legacy `relationship` string so older JSON downloads keep it. The current generation schema stays strict and omits that field. A different port creates a different browser origin.
+
+The [web server](../apps/api/src/routes/web.ts) serves allowlisted build assets or Vite middleware. Keep personal files outside the public directory. Pino request logging is disabled. Do not add request bodies, prompts, images or tokens to logs.
 
 ## Local HTTP API
 
-Use `api()` and `job()` from the browser. Requests must use the exact loopback host and port. Mutations also require the matching `Origin` and `X-Studio: hanashi`. Job requests use `application/json`, accept at most 28 MiB and carry PNG data URLs. This app is intended for a trusted local machine.
+Use [api and watchJob](../apps/web/src/lib/api.ts) in browser code. Requests must use the exact loopback host and port. Changes also require a matching `Origin` and `X-Studio: hanashi`. Job requests use JSON and have a 28 MiB limit.
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /api/status`, `POST /api/login` | Check the CLI session or start sign-in |
-| `GET /api/renderer` | Check the single-image workflow. Append `?guide=1` for the pair |
-| `POST /api/jobs` | Start `script` or `edit` and return an ID with HTTP 202 |
-| `GET /api/jobs/<id>`, `DELETE /api/jobs/<id>` | Read progress or request cancellation |
+| `GET /api/status`, `POST /api/login` | Read CLI account state or begin sign-in |
+| `GET /api/renderer` | Check the single-image workflow. Add `?guide=1` for a pair |
+| `POST /api/jobs` | Start `script`, `edit`, `references` or a registered action. Returns HTTP 202 and an ID |
+| `GET /api/jobs/:id`, `DELETE /api/jobs/:id` | Read a snapshot or request cancellation |
+| `GET /api/jobs/:id/events` | Receive snapshots over SSE until the job stops working |
+| `POST /api/jobs/:id/pause`, `/resume`, `/retry` | Pause a batch, continue it or retry failed views |
+| `GET /api/batches/:key` | Find the latest batch for a sheet, or `null` |
+| `GET /api/jobs/:id/views/:slot` | Retrieve one completed PNG |
 | `GET /api/scripts` | List saved summaries, newest first |
-| `GET /api/scripts/<id>`, `GET /api/scripts/<id>/image` | Load a script or its saved PNG |
+| `GET /api/scripts/:id`, `GET /api/scripts/:id/image` | Load a script or its saved portrait |
 
 ## Adding a feature
 
 ### Add a preset or guide
 
-For a clothing preset, append the description to `fields.clothing` in [look-prompt.js](../src/web/character/look-prompt.js). The first entry names the field and the remaining entries become buttons. Check the generated prompt with and without a connected guide.
+Append a description to `fields.clothing` in [look-prompt.ts](../packages/domain/src/look-prompt.ts). The first value names the field. Remaining values become preset buttons. Test the composed instructions with and without a connected guide.
 
-For another optional guide, choose an unused ID in [references.js](../src/web/character/references.js) and add it to a section with `extra: true` and `guide: true`. Preserve existing IDs and the 32 core slots. Check the guide’s instructions in `guideFor` and its display in the sheet. When core prompts change, run `npm run examples` and review the exported diff.
+For a new guide allocate an unused ID in [references.ts](../packages/domain/src/references.ts). Add the ID to the appropriate optional section and define the instruction for picture 2. Preserve existing IDs and the 32 core entries. Run `pnpm examples` and review the output.
 
 ### Replace a provider
 
-Implement the relevant interface in `src/providers/` and construct it in [server/index.js](../src/server/index.js). Keep paths and environment settings in [config.js](../src/server/config.js).
-
-- A writer implements `account()`, `login()` and `generate({ options, id, image, signal, progress })`. Return a checked episode with the supplied ID and relative portrait path. Reuse `checkScript`. It covers the project’s schema subset and language checks, including display kanji, unique line IDs and reading fields.
-- A renderer implements `rendererState(pair)` and `edit({ image, guide, change, vary, signal, progress, id })`. Return one PNG data URL. Both images arrive as buffers and the guide is optional. Status values are `missing`, `invalid`, `offline` and `ready`.
-
-Inject external calls so a test can simulate success, malformed output, unavailability and cancellation without credentials or a GPU.
+Implement `Writer` or `Renderer` and inject it at [startup](../apps/api/src/index.ts). Respect `signal`, report progress, and keep provider-specific files inside the adapter. A renderer returns a PNG data URL. Persist an external submission ID through `onQueued` and honor a supplied `receipt` on resume. Preserve the one-picture and two-picture paths. Test the adapter separately and exercise the existing routes with a deterministic fake.
 
 ### Add a job type
 
-The optional [kanji report](../examples/addons/kanji-report.js) counts each target in the displayed Japanese of a saved episode. The [server test](../tests/server.test.js) runs the example against a real temporary episode store. It is disabled in the default studio.
+Start from the [kanji report](../examples/addons/kanji-report.ts). It uses `defineAction` to check the input before scheduling. Add the import in `apps/api/src/index.ts` and supply the action when building the studio.
 
-1. In [server/index.js](../src/server/index.js) import the factory and pass the new action to `createStudio`. Keep the existing writer, renderer and store.
+```ts
+import { createKanjiReport } from '../../../examples/addons/kanji-report.ts';
 
-   ```js
-   import { createKanjiReport } from '../../examples/addons/kanji-report.js';
+// Inside the createStudio options
+extraActions: (episodes) => ({ kanjiReport: createKanjiReport(episodes) }),
+```
 
-   const server = createStudio({
-     writer: createCodex({ binary: config.codexBinary }),
-     renderer: createComfyUI({ workflowDir: config.workflowDir, baseUrl: config.comfyUrl }),
-     episodes,
-     extraActions: { kanjiReport: createKanjiReport(episodes) },
-   });
-   ```
+Send `{ action: 'kanjiReport', episodeId }` to `POST /api/jobs`. Follow the returned ID. The final snapshot includes `counts`. Add a Zod response schema for the new fields before displaying them. The [server tests](../tests/server.test.ts) demonstrate registration, invalid inputs and collisions. The example is optional and stays unregistered by default.
 
-2. In the [script reader](../src/web/story/library.js), import `job` alongside `api` and call it from a button handler inside `reader(id)`.
+### Check a local media tool
 
-   ```js
-   const { counts } = await job({ action: 'kanjiReport', episodeId: id });
-   ```
-
-3. Display the counts with `textContent`. For the [four pilot lines](../examples/cream-buns/episode.json), the expected counts are 一 × 1, 二 × 2 and 食 × 1. Add an optional progress hint in [web/api.js](../src/web/api.js).
-
-For your own add-on, supply a `message`, a synchronous `prepare(input)` and an async `run(context, prepared)`. A name collision or invalid action fails at startup. Only register trusted local code. Requests can select registered names, never module paths. Store large artifacts on disk and return small JSON results. Test invalid input, success and cancellation with temporary storage.
+`pnpm media:check` runs the [provider adapter](../packages/providers/src/media.ts) against Yui. Pass an episode ID to inspect a saved frame. The adapter passes PNG bytes over stdin to an offline uv process. The Python worker probes metadata, decodes one frame with FFmpeg and reports JSON. A timeout bounds the process. Neither normal studio use nor offline unit tests require Python.
 
 ## Checking changes
 
-Run `npm run check` from the root. It checks JavaScript syntax, relative documentation links, browser dependencies, example consistency and behavior. The test suite starts temporary local HTTP listeners and uses fake providers. It requires no live sign-in, model downloads or saved episodes.
+Run `pnpm check` and `pnpm build`. For database changes, run `pnpm --filter @hanashi/database exec drizzle-kit generate --name <change>` and review the migration before starting the app. Verify a fresh library and a copy of an earlier one.
 
-For visual changes, open the same view at desktop and phone widths. Try the sample, a new portrait, one replacement with undo, and the affected workflow. For a generation change, use a controlled provider double or an explicitly configured real provider and record which you tested.
+Run `pnpm exec playwright install chromium` once, then `pnpm test:e2e`. The [browser suite](../tests/e2e/studio.spec.ts) uses temporary files, the built UI and simulated providers. Validate real account or GPU behavior separately when those integrations are configured.

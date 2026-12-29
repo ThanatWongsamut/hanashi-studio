@@ -1,0 +1,444 @@
+/* Character sheet */
+.sheetActions,
+.sheetBase,
+.guideBox,
+#sections {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sheetActions button {
+  white-space: nowrap;
+}
+#sheet {
+  width: min(935px, 95vw);
+}
+.sheetBase {
+  margin: 18px 0 12px;
+  background: var(--warm);
+  padding: 10px 14px;
+  border-radius: 13px;
+  gap: 12px;
+}
+.sheetBase img,
+.guideBox img {
+  width: 56px;
+  height: 56px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.sheetBase div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sheetBase small {
+  display: block;
+  color: #69665c;
+}
+.sheetBase button,
+.guideBox #clearGuide {
+  margin-left: auto;
+}
+#sections {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+  gap: 18px;
+}
+#sections button {
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  color: var(--soft);
+  padding: 10px 0;
+}
+#sections button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.sheetGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 265px;
+  gap: 24px;
+}
+#slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 10px;
+}
+#slots button {
+  flex-direction: column;
+  padding: 4px;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 13px;
+  min-width: 0;
+  border: 1px solid transparent;
+}
+#slots button[aria-pressed='true'] {
+  background: #fff2ec;
+  color: #a53621;
+  border-color: #d77864;
+}
+#slots button:hover {
+  border-color: #d77864;
+}
+#slots img,
+#slots span,
+#slotPreview {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 7px;
+  background: var(--warm);
+  display: grid;
+  place-items: center;
+  color: var(--soft);
+}
+#slots span {
+  border: 1px dashed #cdc9bb;
+}
+#slots.bodyViews :is(img, span) {
+  aspect-ratio: 2/3;
+}
+.slotPanel {
+  border-left: 1px solid var(--line);
+  padding-left: 22px;
+  min-width: 0;
+}
+.slotPanel .row {
+  min-height: 36px;
+}
+.slotPanel .sheetActions {
+  margin: 12px 0 10px;
+}
+.slotPanel .small {
+  flex: 1;
+  padding: 10px 4px;
+}
+.slotPanel .primary {
+  font-size: 14px;
+  padding: 12px;
+  margin: 0;
+}
+#slotPreview {
+  position: relative;
+  max-height: 32vh;
+}
+#slotPhoto {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+#sheetTip,
+#refStatus {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #6e685d;
+}
+#refStatus {
+  overflow-wrap: anywhere;
+}
+.guideBox {
+  border: 1px dashed #cfcbbd;
+  border-radius: 12px;
+  padding: 6px 10px;
+  margin: 10px 0;
+}
+#chooseGuide {
+  color: var(--accent);
+  text-align: left;
+}
+@media (max-width: 1120px) {
+  #upload span {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  #sheet {
+    padding: 15px;
+  }
+  .sheetGrid {
+    display: block;
+  }
+  #slots {
+    gap: 4px;
+  }
+  #slots button,
+  #sections button {
+    font-size: 12px;
+  }
+  #sections {
+    gap: 12px;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .slotPanel {
+    padding: 0;
+    border: 0;
+    margin-top: 8px;
+  }
+  #slotPreview {
+    max-height: 160px;
+  }
+  .sheetBase {
+    gap: 8px;
+    padding: 8px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .sheetBase img {
+    width: 42px;
+    height: 42px;
+  }
+  #exportSheet {
+    white-space: nowrap;
+    padding: 8px;
+  }
+}
+@media (max-width: 480px) {
+  #openSheet i {
+    display: none;
+  }
+  .sheetActions {
+    gap: 4px;
+  }
+  .sheetActions .small {
+    padding: 8px;
+    font-size: 12px;
+  }
+}
+
+/* Reference library */
+#sheet {
+  width: min(1080px, 96vw);
+  padding: 20px 24px;
+}
+#exportSheet {
+  margin-left: auto;
+  color: var(--accent);
+}
+#sheet .sheetBase {
+  margin-bottom: 5px;
+}
+#sheet .refCount {
+  margin-left: auto;
+  display: grid;
+  gap: 5px;
+  min-width: 100px;
+  font-size: 13px;
+}
+#refMeter {
+  width: 120px;
+  max-width: 100%;
+  height: 9px;
+  accent-color: var(--accent);
+}
+.batchActions,
+.batchInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.batchActions {
+  margin-left: 20px;
+}
+#batchMode {
+  appearance: auto;
+  font-size: 13px;
+  height: 40px;
+  padding: 0 5px;
+  width: 172px;
+}
+#generateRefs {
+  width: auto;
+  margin: 0;
+  font-size: 14px;
+  min-height: 40px;
+  padding: 10px 15px;
+}
+.batchInfo {
+  font-size: 13px;
+  color: #69665c;
+  margin-bottom: 7px;
+}
+#batchStatus {
+  flex: 1;
+}
+#batchProgress {
+  color: var(--accent);
+}
+#sheet #sections {
+  gap: 0;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+#sheet #sections button {
+  display: flex;
+  gap: 6px;
+  padding: 9px 3px;
+  font-size: 13px;
+}
+#sections small {
+  font-size: 11px;
+  border-radius: 6px;
+  background: #eceae3;
+  padding: 2px 4px;
+}
+#slots {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+#slots img,
+#slots span {
+  max-height: clamp(112px, 18vh, 200px);
+}
+#slots.bodyViews :is(img, span) {
+  max-height: clamp(150px, 26vh, 225px);
+}
+#slots button {
+  overflow-wrap: anywhere;
+}
+#slotName {
+  font-size: 14px;
+}
+#slotName + div {
+  flex-shrink: 0;
+}
+#refStatus {
+  margin-top: 4px;
+}
+#undoRef,
+#promptRef {
+  font-size: 12px;
+}
+#promptRef {
+  margin-left: auto;
+}
+#useRef {
+  white-space: nowrap;
+}
+#sheet .slotPanel {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+#sheet .slotPanel .row {
+  gap: 3px;
+}
+@media (max-width: 940px) {
+  #sheet #sections {
+    justify-content: flex-start;
+    gap: 3px 12px;
+  }
+  #sheet .sheetBase {
+    flex-wrap: wrap;
+  }
+  .batchActions {
+    margin-left: 0;
+  }
+  #slots {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 740px) {
+  #sheet {
+    padding: 13px;
+  }
+  #sheet .sheetBase {
+    padding: 8px;
+  }
+  #sheet #sections {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+  #sheet #sections button {
+    white-space: nowrap;
+  }
+  .batchActions {
+    width: 100%;
+  }
+  #batchMode {
+    flex: 1;
+    width: 100px;
+  }
+  .batchInfo {
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  #batchStatus {
+    flex-basis: 100%;
+    font-size: 12px;
+  }
+  #sheetTitle {
+    font-size: 16px;
+  }
+  #sheetTitle i,
+  #exportSheet i {
+    display: none;
+  }
+  #sheet .row {
+    gap: 3px;
+  }
+  #sheet .refCount {
+    min-width: 72px;
+    font-size: 12px;
+  }
+  #refMeter {
+    width: 79px;
+  }
+  #slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+  }
+  #slots button {
+    font-size: 11px;
+    padding: 2px;
+    gap: 3px;
+  }
+  #sheet .slotPanel {
+    position: static;
+  }
+  #sheet .sheetGrid {
+    display: flex;
+    flex-direction: column;
+  }
+  #sheet .slotPanel {
+    width: 100%;
+  }
+  #sheet .sheetGrid {
+    gap: 0;
+  }
+  #exportSheet {
+    font-size: 12px;
+    padding: 6px 2px;
+  }
+  #workflowLink i {
+    display: none;
+  }
+  #board #resetMaster {
+    grid-column: 1/-1;
+  }
+}
+
+@media (max-width: 740px) {
+  #sheet #sections {
+    flex-wrap: wrap;
+    gap: 0 11px;
+  }
+  #sheet #sections button {
+    font-size: 12px;
+    padding: 5px 0;
+  }
+  #sheet .slotPanel .row {
+    min-height: 30px;
+  }
+  #sheet #slotPreview {
+    max-height: 135px;
+  }
+}

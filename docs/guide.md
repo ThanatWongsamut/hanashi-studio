@@ -2,7 +2,7 @@
 
 [Quick start](../README.md#quick-start) · [Character sheet](#build-a-character-reference-sheet) · [Looks](#edit-a-look-with-nodes) · [Codex](#connect-codex) · [MiniMax H3](#optional-minimax-h3-reference-editing-on-the-rtx-3090)
 
-Run `npm start` from the repository root with Node.js 20.12 or newer and open [Hanashi](http://127.0.0.1:8765). The studio has no npm dependencies. To restart it later, use the same command and browser. The address is loopback-only. Set `PORT` to change it.
+From the repository root run `pnpm install --frozen-lockfile`, then `pnpm dev`. Open [Hanashi](http://127.0.0.1:8765). For regular use, `pnpm start` builds the UI and serves it on the same address. The server listens on loopback only. Set `PORT` to change it. See [Quick start](../README.md#quick-start) for pnpm setup.
 
 ## Create an episode
 
@@ -15,8 +15,10 @@ Run `npm start` from the repository root with Node.js 20.12 or newer and open [H
 
 Upload a portrait under **Character** and open **Reference sheet**. The original stays separate. [Yui’s sample](../examples/yui/yui-reference.png) includes 10 sample views, so the default batch has 22 remaining. The [32 prompts](../examples/yui/reference-prompts.json) cover one neutral master, seven face angles, five upper-body views, twelve expressions and seven poses.
 
-- Connect the [single-image workflow](#optional-minimax-h3-reference-editing-on-the-rtx-3090). Choose **Missing only → Generate 32** for a fresh sheet. Hanashi submits one reference at a time from the same original. Keep the tab open. Each success saves immediately. If interrupted, reopen the sheet and generate the remaining views.
-- Choose **All 32 · replace existing** only for a complete rebuild. This includes uploaded core images. Optional full-body, appearance and environment images stay separate. A cancelled job may remain in the GPU queue.
+- Connect the [single-image workflow](#optional-minimax-h3-reference-editing-on-the-rtx-3090). Choose **Missing only → Generate 32** for a fresh sheet. Hanashi submits one reference at a time from the same original. You can close the tab. Leave the studio and ComfyUI running. Reopen the same sheet to save finished views to your browser.
+- **Pause** finishes the current view. **Resume** continues the batch, including after a studio restart. **Retry failed** resubmits failed views after the other views finish. If a submission was interrupted before Hanashi received its ComfyUI ID, check the GPU queue first.
+- **Cancel** stops new submissions. Return to **Missing only** to fill open slots. A ComfyUI render that was already queued may still finish. Use **Retry saving** if the browser could not import a result.
+- Choose **All 32 · replace existing** only for a complete rebuild. This includes uploaded core images. Optional full-body, appearance and environment images stay separate.
 - Select a tile to **Generate** or **Regenerate** it. Review the candidate and select **Save this view** or **Discard**. **Upload** or **Replace** saves a file directly. **Restore previous** returns the last populated version after replacement or deletion. Reference jobs vary numeric seeds on KSampler, KSamplerAdvanced and RandomNoise. For custom or externally linked seeds, configure variation in the graph if identical results repeat.
 - **Save prompts** exports the whole plan. **Copy prompt** copies one view. Both work without a GPU. **Save PNG** exports a labeled overview excluding styling guides. Use the download icon beside the selected photo to save it separately.
 - The editable sheet lives in IndexedDB for this browser and address. Views are stored at up to 1280 pixels on their long edge. Keep source files and high-resolution renders separately. Clearing site data removes saved views. The same source image retrieves the same sheet in this browser.
@@ -40,11 +42,23 @@ Hanashi uses a fixed four-node layout with one switchable connection. Edit the a
 
 Install the [Codex CLI](https://github.com/openai/codex) if you want to generate scripts. Run `codex login` and select ChatGPT, or use **Codex CLI** in Hanashi to start sign-in. You can try the entire reference editor without signing in.
 
-The [Freefall project](https://github.com/walidboulanouar/freefall#models) inspired the use of an existing ChatGPT sign-in through the Codex CLI. Hanashi uses its own adapter with the installed `codex` executable. No API key field, desktop capture or microphone access is needed. Check the connection in the top right. Sign in through the browser if prompted. If the CLI is missing from PATH, set `CODEX_BIN` to its full path before starting Hanashi. Tested with Codex CLI 0.180.0.
+The [Freefall project](https://github.com/walidboulanouar/freefall#models) inspired the use of an existing ChatGPT sign-in through the Codex CLI. Hanashi uses its own adapter with the installed `codex` executable. No API key field, desktop capture or microphone access is needed. Check the connection in the top right. Sign in through the browser if prompted. If the CLI is missing from PATH, set `CODEX_BIN` to its full path before starting Hanashi.
 
 The script request uses an ephemeral read-only session in a temporary directory with shell tools, apps, plugins, web search and subagents disabled. It uses ChatGPT plan limits. The optional model override must support image inputs and structured output. The default is the CLI default with user configuration ignored. The writing context contains the story, selected settings, character name, prompt and allowed kanji. Hanashi does not read or store login tokens.
 
-The browser retains the current character in IndexedDB and story settings in local storage. Clear site data to forget these. Saved episodes stay on disk. Use only portraits you have permission to process. The bundled portrait is a generated example.
+## Storage and recovery
+
+| Where | What it keeps |
+| --- | --- |
+| This browser profile at this address | IndexedDB holds the source, applied look, editable sheet and one prior image per edited view. Local storage holds story settings. Refreshing an active script tab reconnects it to the job. |
+| `episodes/` | Each saved script, brief and exact applied portrait. The studio rebuilds the library index from these folders at startup. |
+| `data/studio.sqlite` | The script index, job state, batch progress and ComfyUI receipt IDs. `data/owner.sqlite` prevents two servers from managing the same library. |
+| `data/jobs/` | Original pictures submitted for batch generation, completed batch images and individual render previews. At startup the server removes jobs and their temporary files after 30 days in a finished or failed state. Paused work survives until resumed or cancelled. |
+| Configured ComfyUI instance | Uploaded images, the render queue and output files may remain on that computer. |
+
+**Moving a project** — Stop Hanashi first. Copy the complete `episodes/`, `data/` and `workflows/` directories to the new library. Set `HANASHI_HOME` to their parent if it differs from the repository root. Use a different port for a separate library so browser storage is separate, too. Export important views and keep source files separately before switching browser profiles or clearing site data.
+
+**Coming from the original app** — Stop the old server, install the workspace and restart on the same address. Existing folders are read in place. A new checkout can point `HANASHI_HOME` at the old library root. Clearing site data leaves disk files intact. Use only portraits you have permission to process. Yui is a generated example.
 
 ## Optional MiniMax H3 reference editing on the RTX 3090
 
@@ -68,16 +82,19 @@ If the workflow is absent, malformed or unreachable, check **MiniMax H3 setup** 
 
 | What you see | What to check |
 | --- | --- |
-| Node version error or `bad option: --test` | Run `node --version` in the project folder. Use Node 20.12 or newer. With nvm, run `nvm install` once and `nvm use` on later visits. |
+| Dependency or runtime errors | Run `pnpm -v`, `pnpm install --frozen-lockfile` and `pnpm exec node -v`. The pinned workspace runtime is Node 24. |
+| Library already open | Stop the server using this folder or choose a separate `HANASHI_HOME` and `PORT`. |
 | Port already in use | Stop the previous studio or set `PORT`, then open the exact address printed at startup. |
 | Empty reference sheet after moving computers | IndexedDB belongs to a browser profile and address, including the port. Return to the original address, export the images and upload them in the new profile. |
 | No saved scripts on first launch | The server creates `episodes/` after the first successful script. Copy complete episode folders when moving the library. |
-| Sign-in works in a terminal but the studio cannot find Codex | Set `CODEX_BIN` to the executable path in the environment that launches `npm start`. Restart the server. |
+| Sign-in works in a terminal but the studio cannot find Codex | Set `CODEX_BIN` to the executable path in the environment that launches `pnpm start`. Restart the server. |
 | One image works but adding a guide disables rendering | Check the paired API export, both node titles and ComfyUI connectivity. **Bypass** switches back to the single-image graph. |
-| Several references are missing after an interruption | Open the same sheet and run **Missing only**. Check the ComfyUI queue first if a previous render was cancelled. |
+| Several references are missing after an interruption | Reopen the sheet and use **Resume**, **Retry failed** or **Missing only**, as available. Check the ComfyUI queue first if a previous render was cancelled. |
 
 ## Scope and tests
 
-Run `npm test` for local checks without sending a request to ChatGPT or a GPU. The studio covers character preparation through final script JSON. Speech, motion generation, lip-sync and mastering remain downstream steps in [handover.md](handover.md). Starter kanji sets are project estimates. Validation cannot guarantee grammar, pronunciation, translation accuracy or exact spoken duration.
+Run `pnpm check` for local checks without sending a request to ChatGPT or a GPU. Use `pnpm test:e2e` for the browser suite. To verify local media tools, install uv, Python 3.10 or newer, FFmpeg and ffprobe. Run `pnpm media:check` for the sample or `pnpm media:check <episode-id>` for a saved portrait. The worker reads one image, reports its dimensions and pixel format and writes no media files.
 
-Interface icons are from [Lucide](https://lucide.dev) under the [bundled license](../src/web/assets/LUCIDE-LICENSE).
+The studio covers character preparation through final script JSON. Speech, motion generation, lip-sync and mastering remain downstream steps in [handover.md](handover.md). Starter kanji sets are project estimates. Validation cannot guarantee grammar, pronunciation, translation accuracy or exact spoken duration.
+
+Interface icons are from [Lucide](https://lucide.dev) under the [bundled license](../apps/web/public/assets/LUCIDE-LICENSE).

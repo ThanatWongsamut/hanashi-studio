@@ -1,0 +1,86 @@
+import { create } from 'zustand';
+import type { Guide, Look } from '@hanashi/domain';
+import { defaults, load, readPortrait, type Adjustments } from './images.ts';
+import { getStored, putStored } from './storage.ts';
+import { notify, report } from '../../lib/feedback.ts';
+
+export interface Portrait {
+  base: HTMLImageElement;
+  source: HTMLImageElement;
+  adjustments: Adjustments;
+  look: Look;
+}
+interface SavedPortrait {
+  base: string;
+  source: string | null;
+  adjustments: Adjustments;
+  look: Look;
+}
+interface PortraitState {
+  portrait?: Portrait;
+  master?: HTMLImageElement;
+  guide?: Guide;
+  linked: boolean;
+  draft?: Look;
+}
+export const usePortrait = create<PortraitState>(() => ({ linked: false }));
+export const initialCrop = (image: HTMLImageElement) => ({
+  ...defaults,
+  fit: image.naturalWidth < image.naturalHeight,
+});
+let revision = 0;
+export async function restorePortrait() {
+  const current = revision;
+  try {
+    const saved = await getStored<SavedPortrait>('current').catch(() => null);
+    const base = await load(saved?.base || '/yui.png');
+    const source = saved?.source ? await load(saved.source) : base;
+    if (current === revision)
+      usePortrait.setState({
+        portrait: {
+          base,
+          source,
+          adjustments: saved?.adjustments ?? { ...defaults },
+          look: saved?.look ?? {},
+        },
+      });
+  } catch (e) {
+    report(e);
+  }
+}
+export async function setPortrait(portrait: Portrait, resetLook = false) {
+  revision++;
+  usePortrait.setState({
+    portrait,
+    ...(resetLook ? { master: undefined, guide: undefined, linked: false, draft: undefined } : {}),
+  });
+  const { base, source, adjustments, look } = portrait;
+  try {
+    await putStored<SavedPortrait>('current', {
+      base: base.src,
+      source: source === base ? null : source.src,
+      adjustments,
+      look,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+export async function uploadPortrait(file?: Blob) {
+  if (!file) return;
+  const attempt = ++revision;
+  try {
+    const base = await readPortrait(file);
+    if (attempt !== revision) return;
+    report('');
+    const kept = await setPortrait(
+      { base, source: base, adjustments: initialCrop(base), look: {} },
+      true
+    );
+    notify(kept ? 'Reference updated' : 'Reference updated for this session only.');
+  } catch (error) {
+    report(error);
+    if (!usePortrait.getState().portrait) void restorePortrait();
+  }
+}

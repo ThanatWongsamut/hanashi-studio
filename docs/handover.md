@@ -6,7 +6,7 @@ She has just sat down across from you. Something happened on her way home and sh
 
 That is the experience to aim for. The camera is where **one familiar listener** sits. Keep her on screen when the story gets interesting.
 
-**Start here** — Run `npm start` and open [Hanashi Studio](http://127.0.0.1:8765). Choose a reference image, adjust the preview and select **My idea** or **Surprise me**. Generate the Japanese and Thai script in one action. The studio automatically validates and saves the result. No script approval is required. See [setup and privacy](guide.md).
+**Start here** — Use [the pnpm setup](../README.md#quick-start), run `pnpm dev` and open [Hanashi Studio](http://127.0.0.1:8765). Choose a reference image, adjust the preview and select **My idea** or **Surprise me**. Generate the Japanese and Thai script in one action. The studio automatically validates and saves the result. No script approval is required. See [setup and privacy](guide.md).
 
 **Production split** — Keep portrait controls in the browser. Use MiniMax H3 Image on the RTX 3090 for generated outfit and scene changes. Codex CLI uses the local ChatGPT connection for script inference. Later stages will produce speech, captions, upscaling and final edits locally. Reserve Colab exclusively for motion and lip-sync video.
 
@@ -65,7 +65,7 @@ Keep a few shared memories in `assets/host01/v1/shared-history.md`. Use them spa
 
 Start from one clear photo of the adult host. Use a front-facing, waist-up shot at seated eye level with her whole head, hairline, shoulders and elbows in frame. Choose soft even light, a plain opaque crew-neck shirt, minimal makeup and no distracting jewelry. A close-up also works, but the model must invent any unseen proportions. Check those carefully.
 
-**The original is the source.** The 32 library slots are derived images. [Preview the reference editor](images/reference-library.png) or [open the neutral master example](../src/web/assets/yui-master.png). Each render uses that same source independently. A mismatch in one generated photo therefore cannot propagate through the batch. The first slot is a neutral master that can be regenerated or replaced without losing the upload. Use that master as the starting point for an episode after comparing it with the source.
+**The original is the source.** The 32 library slots are derived images. [Preview the reference editor](images/reference-library.png) or [open the neutral master example](../apps/web/public/assets/yui-master.png). Each render uses that same source independently. A mismatch in one generated photo therefore cannot propagate through the batch. The first slot is a neutral master that can be regenerated or replaced without losing the upload. Use that master as the starting point for an episode after comparing it with the source.
 
 | Library section | Count | What belongs here |
 |---|---:|---|
@@ -110,7 +110,7 @@ The JLPT stopped publishing fixed kanji, vocabulary and grammar lists after its 
 
 ### Build the working list
 
-The current studio uses a starter set for each level in [kanji.js](../src/domain/kanji.js). The richer curriculum and review schedule below are planned extensions.
+The current studio uses a starter set for each level in [kanji.ts](../packages/domain/src/kanji.ts). The richer curriculum and review schedule below are planned extensions.
 
 1. Start with [kanji-data](https://github.com/davidluzgouveia/kanji-data). Record the source revision and attribution in `curriculum/sources.md`. Import characters whose `jlpt_new` value is 5 or 4. Keep the original level alongside any reviewed override.
 2. Create `curriculum/characters.csv` with columns `kanji,source_level,course_level,first_episode,override_reason`. A blank first episode means the character has yet to be taught.
@@ -171,21 +171,30 @@ Cache clips by approved still checksum, look ID and motion settings. Store them 
 The [architecture guide](architecture.md) maps the current source code and explains how to add a feature. The [studio guide](guide.md) covers both ComfyUI exports. Paths below start at the repository root.
 
 ```text
-src/
-  domain/     Episode rules, prompts and kanji policy
-  providers/  Codex CLI and ComfyUI adapters
-  server/     Local HTTP server, jobs and episode storage
-  web/        Character tools, story editor and script library
+apps/
+  web/        React, strict TypeScript, Vite, Tailwind, shadcn/ui and React Flow
+  api/        Fastify, Pino, local REST endpoints, job events and file storage
+packages/
+  contracts/  Zod request, response and episode definitions
+  domain/     Reference plans, look instructions, language rules and kanji policy
+  database/   Drizzle SQLite schema, migrations and metadata access
+  providers/  Codex CLI, ComfyUI and optional local media adapters
+workers/
+  media/      Optional Python portrait check using uv, FFmpeg and ffprobe
 prompts/episode.md
 schemas/episode.schema.json
 examples/
   addons/      Optional kanji report action
   cream-buns/  Pilot brief and four example lines
   yui/         Reference overview and 32 edit prompts
-scripts/       Local checks and example export
-tests/         Offline tests
+scripts/       Documentation checks, media check and example export
+tests/         Vitest and Playwright tests with simulated providers
 workflows/     Setup note and ignored local workflow files
 ```
+
+**Working today** — Run `pnpm install --frozen-lockfile` once. `pnpm dev` serves both apps at `http://127.0.0.1:8765`. For a normal studio session, `pnpm start` builds and serves the production UI. The workspace uses Node 24. The editor keeps local choices in React and Zustand. TanStack Query loads server data. Keep this address and browser profile when upgrading so the original IndexedDB portraits, numeric view IDs and saved settings remain available.
+
+**Saved work** — The API indexes existing episode folders on startup. The reader accepts early scripts with a `relationship` field. Existing downloads keep it. New stories use the direct conversational style without a relationship selector. Drizzle migrations and job checkpoints live under `data/`. The server keeps batch inputs, generated views and temporary previews in `data/jobs/`. Completed and failed job files expire after 30 days at startup. A paused batch remains available until resumed or cancelled. See [storage and recovery](guide.md#storage-and-recovery) before moving a library.
 
 Each successful script creates these files locally. Changing a character sheet later leaves the saved portrait intact.
 
@@ -224,11 +233,20 @@ The [pilot JSON](../examples/cream-buns/episode.json) contains four consecutive 
 
 ## 4. Step-by-step implementation
 
+### Step 0 · Verify the workspace
+
+1. Stop any previous studio using the same library. Install with `pnpm install --frozen-lockfile`. Confirm `pnpm exec node -v` reports Node 24. Start with `pnpm dev` or `pnpm start`.
+2. For a migration, open the original address and check an existing portrait, a saved reference and an earlier script. For a new library, use Yui. Her first sheet has ten filled slots and 22 missing views.
+3. Run `pnpm check` and `pnpm build`. Install Chromium once with `pnpm exec playwright install chromium` and run `pnpm test:e2e` for the desktop and phone flows. These checks use simulated responses. Test a real H3 workflow and Codex sign-in separately before production.
+4. Optionally run `pnpm media:check`. The local worker decodes the sample portrait and reports its frame information. Speech and motion stages below remain planned.
+
+**Pass when** the studio opens, the reference and script tools work, and earlier episode files stay intact.
+
 ### Step 1 · Select a reference and adjust the character
 
 1. Upload the source under **Character**. Open **Reference sheet** and check the source thumbnail. Choose a consistent name for exports. Changing the name alone does not create a new character.
-2. Connect the [single-image graph](guide.md#optional-minimax-h3-reference-editing-on-the-rtx-3090) and click **Check connection**. New characters start at **0 / 32**. Choose **Missing only → Generate 32**. A partial library shows the number remaining. Keep the tab open. Hanashi submits one job at a time and saves each finished view in this browser.
-3. If the run stops, check the ComfyUI queue and retry **Missing only**. Cancelling stops new submissions. A render already queued on the GPU may still finish. **All 32 · replace existing** includes manually uploaded core views. Back up important files before a full rebuild. Missing-only recovery skips any occupied slots.
+2. Connect the [single-image graph](guide.md#optional-minimax-h3-reference-editing-on-the-rtx-3090) and click **Check connection**. New characters start at **0 / 32**. Choose **Missing only → Generate 32**. A partial library shows the number remaining. Hanashi submits one render at a time, saves each view on disk and streams progress to the editor. The tab can close while the server and ComfyUI keep running. Reopen the same sheet to import finished views into the browser.
+3. Use **Pause** to finish the current view and **Resume** to continue, including after restarting the studio. Hanashi checks ComfyUI history for a saved queue ID. If a submission was interrupted before confirmation, check the GPU queue before choosing **Retry failed**. **Cancel** stops new submissions. **Missing only** fills remaining slots. A render already queued on the GPU may still finish. **All 32 · replace existing** includes manually uploaded core views. Back up important files before a full rebuild. Missing-only recovery skips any occupied slots.
 4. Check each result for matching eyes, jaw, hairline and age. Check elbows, finger counts, hand positions and cup handles. Select **Regenerate** to preview one candidate, then **Save this view** or **Discard**. **Replace** accepts an external picture. **Restore previous** recovers the last populated version after replacement or removal. The counter measures populated slots, not visual approval.
 5. Save the overview PNG, prompt JSON and individual approved views in the host version folder. Browser storage can be cleared. Keep original-resolution ComfyUI outputs separately. If H3 is unavailable, use **Save prompts** or **Copy prompt** with the original and upload each finished photo.
 6. Pick **Neutral master → Use as look base** or keep the original. The [node editor](guide.md#edit-a-look-with-nodes) combines framing, angle, expression, pose and styling. **Use in look** on another tile connects it as picture 2. Use [the paired workflow](guide.md#add-a-second-picture-for-guided-edits) for this path. **Bypass** returns to one image. Re-select the master and guide after a reload.
@@ -255,7 +273,7 @@ Allow about **40.7 GB of disk space for the weights** plus room for ComfyUI, cac
 1. Open `MiniMax-H3-Image_T2I_Low_RAM.json`. Bypass the optional prompt expander and feed the prompt directly to the low-RAM encoder. Start with one image, the 4 MP landscape preset, six steps and CFG 1. Use the portrait direction in section 1 to create the original face. Save the working graph as `workflows/h3-portrait.json`.
 2. Open `MiniMax-H3-Image_Edit_Low_RAM.json` with one approved portrait. Keep prompt expansion off. Try the kitchen scene, then the seasonal identity test in section 1. For guided edits, test the two-picture example with a second angle or wardrobe guide and verify the input order. Measure the memory cost separately. Save the edit graph as `workflows/h3-reference-edit.json`.
 3. Record the dimensions, reference count, elapsed time, peak GPU memory and system RAM for each trial in `look/local-runs.csv`. If memory runs short, close other GPU jobs, confirm the encoder unloads, retry with one reference and reduce resolution if needed. Keep still generation local while troubleshooting.
-4. Check local FFmpeg, ffprobe, libass, Japanese and Thai fonts, and a short NVENC encode. Keep a CPU `libx264` fallback. Record permitted uses of portraits, voice references and sound effects.
+4. Use `pnpm media:check <episode-id>` on a saved portrait to check local decoding. Check libass, Japanese and Thai fonts, and a short NVENC encode separately. Keep a CPU `libx264` fallback. Record permitted uses of portraits, voice references and sound effects.
 
 **Pass when** local portrait generation and reference editing both succeed, the same woman is recognizable in all three looks, and a local test MP4 displays 二つとも食べちゃった and กินหมดทั้งสองชิ้นเลย correctly with sound. No Colab runtime is needed for this test.
 

@@ -4,14 +4,40 @@
   "description": "A local studio for character references and Japanese conversation scripts with Thai reading support.",
   "type": "module",
   "repository": "github:ThanatWongsamut/hanashi-studio",
+  "packageManager": "pnpm@10.20.0",
   "engines": {
-    "node": ">=20.12.0"
+    "pnpm": ">=10.14.0"
   },
   "scripts": {
-    "start": "node src/server/index.js",
-    "dev": "node --watch src/server/index.js",
-    "test": "node --test",
-    "check": "node scripts/check.js && npm test",
-    "examples": "node scripts/export-prompts.js"
+    "dev": "node --watch --import tsx apps/api/src/index.ts --dev",
+    "build": "pnpm typecheck && pnpm --filter @hanashi/web build",
+    "start": "pnpm --filter @hanashi/web build && pnpm serve",
+    "serve": "node --import tsx apps/api/src/index.ts",
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "pnpm --filter @hanashi/web build && playwright test",
+    "check": "pnpm typecheck && node --import tsx scripts/check.ts && pnpm test",
+    "examples": "node --import tsx scripts/export-prompts.ts",
+    "media:check": "node --import tsx scripts/check-media.ts",
+    "format": "prettier --write 'apps/*/{src/**/*.ts,src/**/*.tsx,*.ts}' 'packages/*/{src/**/*.ts,*.ts}' 'tests/**/*.ts' 'scripts/**/*.ts' 'examples/addons/*.ts' '*.config.ts'"
+  },
+  "devDependencies": {
+    "@hanashi/contracts": "workspace:*",
+    "@hanashi/database": "workspace:*",
+    "@hanashi/domain": "workspace:*",
+    "@hanashi/providers": "workspace:*",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.24.0",
+      "onFail": "download"
+    }
   }
 }

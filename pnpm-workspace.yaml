@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Resolve optional native packages against the runtime in package.json, even
+# on the first install from an older Node shell.
+nodeVersion: 24.24.0
+
+onlyBuiltDependencies:
+  - esbuild
+
+# Match drizzle-kit's own esbuild while its legacy loader still pulls in 0.18.
+overrides:
+  '@esbuild-kit/core-utils>esbuild': 0.25.12

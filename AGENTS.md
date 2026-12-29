@@ -1,26 +1,26 @@
 # Working on Hanashi Studio
 
-Use the [README](README.md) for a first run and the [architecture guide](docs/architecture.md) to locate a change. The [handover](docs/handover.md) describes both the current studio and future production work. Treat planned stages as context. The current product ends at a portrait and script.
+Read the [README](README.md) for the first run and [architecture guide](docs/architecture.md) to locate a change. The [handover](docs/handover.md) separates the working portrait and script studio from planned audio and video production.
 
 ## Start and verify
 
-- Use Node.js 20.12 or newer. [The nvm version file](.nvmrc) selects Node 22. There is no package installation or build step.
-- Run `npm start` and open `http://127.0.0.1:8765`. `npm run dev` watches server modules. Refresh after changing the browser UI and restart after adding static files.
-- Run `npm run check` before handing off changes. For a focused test use `node --test tests/references.test.js` or another test file. Tests need loopback access. They use temporary storage and simulated providers.
-- For UI changes, check the affected flow at desktop and mobile widths. Report what was tested and whether real providers were involved.
+- Work from the repository root. Use pnpm 10.20.0 and `pnpm install --frozen-lockfile`. pnpm installs the pinned Node 24 runtime for workspace commands. Use `pnpm exec node -v` to check it. Commit `pnpm-lock.yaml` with dependency changes.
+- Run `pnpm dev` for the Fastify and Vite development server at `http://127.0.0.1:8765`. `pnpm start` builds and starts the production UI. One process owns each library. For a second server use a different `PORT` and `HANASHI_HOME`.
+- Run `pnpm check` and `pnpm build` before handing off. For focused tests use `pnpm test tests/references.test.ts`. Tests need loopback access. Use temporary libraries and fake providers.
+- For UI or API behavior run `pnpm test:e2e`. Install Chromium once with `pnpm exec playwright install chromium`. Verify the affected flow at desktop and phone widths, including a page reload. Report checks run, provider simulations and remaining limitations.
+- After changing the episode shape or slot definitions, run `pnpm examples` and inspect the generated files. Update the [studio guide](docs/guide.md) when controls or configuration change.
 
 ## Keep changes local to the feature
 
-- Use native ES modules, two-space indentation and the existing Node and browser APIs. Prefer small modules with explicit imports.
-- Put episode and language rules in [src/domain](src/domain). Keep [the prompt](prompts/episode.md), [the schema](schemas/episode.schema.json), [the pilot example](examples/cream-buns/episode.json) and related tests aligned.
-- Put external integrations in [src/providers](src/providers). Wire them in [server/index.js](src/server/index.js). Pass add-ons through `extraActions` to reuse the [job lifecycle](src/server/actions.js). See the [kanji report example](examples/addons/kanji-report.js).
-- Keep character tools in [web/character](src/web/character), writing and reading in [web/story](src/web/story) and feature styles in [web/styles](src/web/styles). [web/app.js](src/web/app.js) connects them.
-- Add a regression test for behavior changes. When reference prompts change, run `npm run examples` and review the diff. Update [the guide](docs/guide.md) when controls or configuration change.
+- Use strict TypeScript, explicit imports and two-space indentation. `pnpm format` runs Prettier. Keep [React features](apps/web/src/features) split by character and story. Put shared controls in [components](apps/web/src/components) and styling in [styles](apps/web/src/styles).
+- Keep editable local state in React components or Zustand stores. Use TanStack Query and the [typed client](apps/web/src/lib/api.ts) for server state. Preserve the desktop React Flow editor and the same controls in the stacked phone layout.
+- Define shared Zod shapes in [contracts](packages/contracts/src). Use browser-safe exports from [domain](packages/domain/src/index.ts). The Node-only [episode module](packages/domain/src/episode.ts) reads the [writing prompt](prompts/episode.md). Keep the [pilot](examples/cream-buns/episode.json), schema and tests aligned.
+- Put external tools behind [typed providers](packages/providers/src) and wire them in [the API entry point](apps/api/src/index.ts). Use [defineAction](apps/api/src/jobs/actions.ts) and `extraActions` for add-ons. See the [kanji report](examples/addons/kanji-report.ts). Keep optional Python work in [workers/media](workers/media).
+- Change [database tables](packages/database/src/schema.ts) through versioned [migrations](packages/database/migrations). Generate with `pnpm --filter @hanashi/database exec drizzle-kit generate --name <change>`. Review SQL and test both empty and existing libraries. Avoid rewriting applied migrations.
 
 ## Preserve existing work
 
-- Keep the source portrait independent of derived images. The 32 core views all start from that original. A replacement affects only its own slot. Optional styling guides stay outside the batch.
-- Numeric view IDs, the `/yui.png` alias, browser storage keys, saved episode paths and line IDs are compatibility boundaries. Migrate stored data explicitly if one has to change.
-- Preserve direct, one-listener storytelling, the N5 and N4 display settings, Thai support and automatic script saving.
-- Use public samples from `examples/` and `src/web/assets/` in tests. Keep private images, episodes, credentials, model weights and local ComfyUI exports out of Git and test logs. A real generation sends data to the configured provider.
-- Keep the server on loopback. Serve public files from `src/web/` only. Retain request checks, provider cancellation and atomic saves.
+- All 32 core views start from the same original. A replacement changes one slot. Optional guides stay outside the batch. Keep a selected neutral master independent from the original and the applied episode preview.
+- Preserve numeric view IDs, `/yui.png`, IndexedDB keys, settings, saved episode paths and script line IDs. Migrate stored data explicitly if a format changes. Preserve the N5 and N4 display rules, kana, romaji, Thai translations, direct storytelling and automatic script saving.
+- Keep the server on loopback, check request origins, validate inputs and serve only public assets. Preserve provider cancellation, durable job checkpoints and atomic episode saves.
+- Use the public [sample assets](apps/web/public) and [examples](examples) in tests. Keep private images, jobs, episodes, tokens, local graphs and model weights out of Git, screenshots and logs. Real generation sends data to the configured provider.
