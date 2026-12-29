@@ -1,0 +1,283 @@
+@media (min-width: 941px) and (max-height: 820px) {
+  .bar {
+    height: 64px;
+  }
+  .heading {
+    height: 120px;
+  }
+  h1 {
+    font-size: 43px;
+  }
+  .panel {
+    padding: 21px;
+  }
+  .panel > .row {
+    margin-bottom: 15px;
+  }
+  .wrap {
+    max-width: 1060px;
+  }
+  .info {
+    margin: 16px 0;
+  }
+  .split {
+    margin-top: 17px;
+  }
+  #disclosure {
+    margin: 16px auto 22px;
+  }
+}
+@media (max-width: 1040px) {
+  .panel {
+    padding: 20px;
+  }
+  .grid {
+    gap: 16px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .character {
+    display: flex;
+    flex-direction: column;
+  }
+  .portrait {
+    flex: 1;
+  }
+  .portrait canvas {
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+  }
+  .split {
+    gap: 10px;
+  }
+  .info {
+    font-size: 12px;
+  }
+  .story .split {
+    grid-template-columns: 1.2fr 1fr;
+  }
+}
+@media (max-width: 880px) {
+  .wrap {
+    max-width: 620px;
+  }
+  .bar {
+    gap: 24px;
+    height: 68px;
+  }
+  .heading {
+    height: 126px;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .portrait canvas {
+    position: static;
+    height: auto;
+  }
+  .landscape {
+    width: 44%;
+    bottom: 10px;
+    opacity: 0.8;
+  }
+  h1 {
+    font-size: 42px;
+  }
+  .heading p {
+    font-size: 14px;
+    max-width: 70%;
+  }
+  .character {
+    display: block;
+  }
+  .idea {
+    min-height: 170px;
+  }
+  .brand {
+    font-size: 25px;
+  }
+  .brand svg {
+    width: 32px;
+  }
+  nav {
+    gap: 18px;
+  }
+}
+@media (max-width: 580px) {
+  .bar {
+    gap: 12px;
+  }
+  .brand {
+    font-size: 23px;
+    gap: 5px;
+  }
+  .brand svg {
+    width: 29px;
+  }
+  nav {
+    gap: 11px;
+    font-size: 13px;
+  }
+  nav i {
+    display: none;
+  }
+  #connect {
+    padding: 8px 10px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  #connect i {
+    display: none;
+  }
+  .heading {
+    height: 124px;
+  }
+  .heading p {
+    max-width: 67%;
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .landscape {
+    width: 50%;
+    right: -3%;
+    bottom: -3px;
+  }
+  h1 {
+    font-size: 36px;
+  }
+  .panel,
+  .paper {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .panel > .row {
+    margin-bottom: 13px;
+  }
+  h2 {
+    font-size: 18px;
+    gap: 6px;
+  }
+  .small {
+    font-size: 12px;
+    padding: 9px 11px;
+  }
+  .overlay {
+    padding: 10px;
+  }
+  .overlay button {
+    font-size: 13px;
+    padding: 7px 10px;
+    min-height: 34px;
+  }
+  .split {
+    margin-top: 16px;
+  }
+  .split label {
+    font-size: 13px;
+  }
+  label input,
+  select {
+    padding-left: 10px;
+    font-size: 14px;
+  }
+  .select i {
+    right: 9px;
+  }
+  .switch button {
+    font-size: 13px;
+  }
+  .primary {
+    font-size: 15px;
+  }
+  .story .split {
+    grid-template-columns: 1.25fr 1fr;
+  }
+  .scriptItem {
+    gap: 12px;
+    padding: 12px;
+  }
+  .scriptItem img {
+    width: 75px;
+  }
+  .scriptItem p {
+    font-size: 15px;
+  }
+  .actions img {
+    width: 80px;
+  }
+  .actions a {
+    margin: 0;
+  }
+  .line {
+    grid-template-columns: 22px 1fr;
+  }
+  .line .jp {
+    font-size: 17px;
+  }
+  .actions .small {
+    font-size: 12px;
+    padding: 8px;
+  }
+  #disclosure {
+    align-items: flex-start;
+  }
+  .info {
+    margin: 17px 0;
+  }
+}
+@media (max-width: 380px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .story .split {
+    grid-template-columns: 1fr;
+  }
+  .heading p {
+    max-width: 75%;
+  }
+}
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 550;
+  border-radius: 10px;
+}
+.actions .download {
+  margin-left: 0;
+}
+.actions img {
+  border-radius: 8px;
+}
+#reader {
+  margin-bottom: 50px;
+}
+#h3 button {
+  margin-left: auto;
+}
+#editor > .row .plain {
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  .actions .plain {
+    margin-left: auto;
+  }
+  .actions strong {
+    font-size: 13px;
+  }
+  .actions .small {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .actions .small i {
+    display: none;
+  }
+  .actions .small {
+    padding: 9px 7px;
+  }
+  .heading p {
+    overflow-wrap: anywhere;
+  }
+}

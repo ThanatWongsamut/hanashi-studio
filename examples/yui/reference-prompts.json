@@ -1,0 +1,194 @@
+[
+  {
+    "id": 15,
+    "section": "Identity",
+    "view": "Neutral master",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. seated facing the lens directly, relaxed shoulders, calm neutral expression and closed lips. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 0,
+    "section": "Identity",
+    "view": "Front",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. neutral, facing straight into the camera. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 1,
+    "section": "Identity",
+    "view": "Left 45°",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. neutral, turned 45 degrees toward the left side of the frame. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 16,
+    "section": "Identity",
+    "view": "Right 45°",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. neutral, turned 45 degrees toward the right side of the frame. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 2,
+    "section": "Identity",
+    "view": "Left profile",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. neutral, in true side profile facing left. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 17,
+    "section": "Identity",
+    "view": "Right profile",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. neutral, in true side profile facing right. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 18,
+    "section": "Identity",
+    "view": "From above",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. front view, camera slightly above eye level looking down, calm direct gaze. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 19,
+    "section": "Identity",
+    "view": "From below",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. front view, camera slightly below eye level looking up, calm direct gaze. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 12,
+    "section": "Upper body",
+    "view": "Waist front",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. seated, facing the camera. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 13,
+    "section": "Upper body",
+    "view": "Waist ¾",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. seated, head and torso turned 45 degrees to the left. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 20,
+    "section": "Upper body",
+    "view": "Waist right ¾",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. seated, head and torso turned 45 degrees to the right. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 14,
+    "section": "Upper body",
+    "view": "Waist profile",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. seated in side profile facing left. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 21,
+    "section": "Upper body",
+    "view": "Waist back",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. seated with back to camera, show back of head and shoulders. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 22,
+    "section": "Expressions",
+    "view": "Neutral",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. relaxed eyes and lips gently closed. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 23,
+    "section": "Expressions",
+    "view": "Gentle smile",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. soft closed-mouth smile and warm eye contact. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 3,
+    "section": "Expressions",
+    "view": "Laughing",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. laughing naturally, facing the camera. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 4,
+    "section": "Expressions",
+    "view": "Shy smile",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. looking down with a shy smile. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 5,
+    "section": "Expressions",
+    "view": "Surprised",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. surprised, eyebrows raised, lips slightly parted. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 24,
+    "section": "Expressions",
+    "view": "Thinking",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. thinking, gaze just off camera and slightly raised brow. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 25,
+    "section": "Expressions",
+    "view": "Disappointed",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. slightly downcast eyes with subtly lowered lip corners. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 26,
+    "section": "Expressions",
+    "view": "Worried",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. worried, brows gently drawn together, lips slightly pressed. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 27,
+    "section": "Expressions",
+    "view": "Relieved",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. relieved, softened eyes and a small smile after exhaling. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 28,
+    "section": "Expressions",
+    "view": "Playful",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. playful, one eyebrow lifted and an asymmetric smile. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 29,
+    "section": "Expressions",
+    "view": "Sleepy",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. sleepy, relaxed eyelids and a soft unfocused gaze. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 30,
+    "section": "Expressions",
+    "view": "Moved",
+    "prompt": "Chest-up portrait including head, shoulders and upper chest. Face directly forward with a subtle expression. touched by a kind gesture, moist eyes and a faint grateful smile. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 31,
+    "section": "Poses",
+    "view": "Sitting naturally",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. sitting upright comfortably, hands relaxed in lap. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 32,
+    "section": "Poses",
+    "view": "Leaning in",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. leaning forward a little as if sharing a secret, looking into lens. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 33,
+    "section": "Poses",
+    "view": "Chin on hand",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. chin lightly resting on one hand, elbow on table, lips visible. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 34,
+    "section": "Poses",
+    "view": "Holding a cup",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. both hands around a plain ceramic cup below the chin. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 35,
+    "section": "Poses",
+    "view": "Window gaze",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. looking to a window on the left with a reflective gaze. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 36,
+    "section": "Poses",
+    "view": "Hiding a laugh",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. laughing behind one loosely raised hand, fingers partially covering mouth. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  },
+  {
+    "id": 37,
+    "section": "Poses",
+    "view": "Hands on table",
+    "prompt": "Waist-up seated shot with whole head, shoulders and elbows visible. both hands relaxed on a wooden table, forearms visible. Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup. Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text."
+  }
+]

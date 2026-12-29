@@ -1,0 +1,130 @@
+{
+  "type": "object",
+  "properties": {
+    "episode_id": {
+      "type": "string"
+    },
+    "host_id": {
+      "type": "string"
+    },
+    "identity_version": {
+      "type": "string"
+    },
+    "voice_preset": {
+      "type": "string"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "direct_conversation"
+      ]
+    },
+    "scene": {
+      "type": "object",
+      "properties": {
+        "season": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "wardrobe": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "ambience": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "season",
+        "location",
+        "wardrobe",
+        "reference",
+        "ambience"
+      ],
+      "additionalProperties": false
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "N5",
+        "N4"
+      ]
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "passage": {
+            "type": "string"
+          },
+          "original": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string"
+          },
+          "reading": {
+            "type": "string"
+          },
+          "romaji": {
+            "type": "string"
+          },
+          "thai": {
+            "type": "string"
+          },
+          "visual": {
+            "type": "string",
+            "enum": [
+              "host"
+            ]
+          },
+          "performance": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "passage",
+          "original",
+          "display",
+          "reading",
+          "romaji",
+          "thai",
+          "visual",
+          "performance"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "shared_memory": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "episode_id",
+    "host_id",
+    "identity_version",
+    "voice_preset",
+    "mode",
+    "scene",
+    "level",
+    "targets",
+    "lines",
+    "shared_memory"
+  ],
+  "additionalProperties": false
+}

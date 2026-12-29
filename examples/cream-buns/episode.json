@@ -1,0 +1,67 @@
+{
+  "episode_id": "ep001",
+  "host_id": "host01",
+  "identity_version": "v1",
+  "voice_preset": "host01-casual",
+  "mode": "direct_conversation",
+  "scene": {
+    "season": "spring",
+    "location": "kitchen table, early evening",
+    "wardrobe": "pale cardigan",
+    "reference": "look/approved.png",
+    "ambience": "quiet room"
+  },
+  "level": "N5",
+  "targets": [
+    "一",
+    "二",
+    "食"
+  ],
+  "lines": [
+    {
+      "id": "s04",
+      "passage": "excuse",
+      "original": "だから、帰りに二つ買ったの。",
+      "display": "だから、かえりに二つかったの。",
+      "reading": "だから、かえりにふたつかったの。",
+      "romaji": "Dakara, kaeri ni futatsu katta no.",
+      "thai": "ขากลับก็เลยซื้อมาสองชิ้น",
+      "visual": "host",
+      "performance": "looks at the listener"
+    },
+    {
+      "id": "s05",
+      "passage": "excuse",
+      "original": "一つずつ、って思ってたんだよ？",
+      "display": "一つずつ、っておもってたんだよ？",
+      "reading": "ひとつずつ、っておもってたんだよ？",
+      "romaji": "Hitotsu zutsu, tte omottetan da yo?",
+      "thai": "ตอนแรกก็กะว่าจะแบ่งกันคนละชิ้นนะ",
+      "visual": "host",
+      "performance": "slightly defensive smile"
+    },
+    {
+      "id": "s06",
+      "passage": "excuse",
+      "original": "でもさ、まだ温かくて……。",
+      "display": "でもさ、まだあったかくて……。",
+      "reading": "でもさ、まだあったかくて……。",
+      "romaji": "Demo sa, mada attakakute…",
+      "thai": "แต่ว่ามันยังอุ่น ๆ อยู่เลยอะ…",
+      "visual": "host",
+      "performance": "glances down at the bag"
+    },
+    {
+      "id": "s07",
+      "passage": "confession",
+      "original": "……二つとも食べちゃった。",
+      "display": "……二つとも食べちゃった。",
+      "reading": "……ふたつともたべちゃった。",
+      "romaji": "…Futatsu tomo tabechatta.",
+      "thai": "…ก็เลยเผลอกินหมดทั้งสองชิ้นเลย",
+      "visual": "host",
+      "performance": "looks back up with a sheepish grin"
+    }
+  ],
+  "shared_memory": "You went to the bakery together and the listener liked the cream buns."
+}

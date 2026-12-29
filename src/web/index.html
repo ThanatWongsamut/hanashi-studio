@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hanashi · Episode studio</title>
+    <link rel="stylesheet" href="/styles/base.css" />
+    <link rel="stylesheet" href="/styles/studio.css" />
+    <link rel="stylesheet" href="/styles/library.css" />
+    <link rel="stylesheet" href="/styles/responsive.css" />
+    <link rel="stylesheet" href="/styles/looks.css" />
+    <link rel="stylesheet" href="/styles/sheet.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#studio"
+          ><svg width="39" height="39" viewBox="0 0 40 40" aria-hidden="true">
+            <path fill="currentColor" d="M20 1A18.5 18.5 0 1 1 10 35L2 37l2-8A18.5 18.5 0 0 1 20 1Z" />
+            <path
+              d="M9 18v4m5-9v14m6-18v21m6-16v11m5-8v4"
+              fill="none"
+              stroke="white"
+              stroke-width="2.6"
+              stroke-linecap="round"
+            /></svg
+          >Hanashi</a
+        >
+        <nav>
+          <a id="studioLink" href="#studio"><i data-icon="PanelsTopLeft"></i>Studio</a
+          ><a id="libraryLink" href="#scripts"><i data-icon="BookOpen"></i>Scripts</a>
+        </nav>
+        <button id="connect"><span class="dot"></span>Codex CLI<i data-icon="ChevronDown"></i></button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <h1 id="pageTitle">New episode</h1>
+          <p id="subtitle">Create a Japanese conversation for one listener.</p>
+        </div>
+        <svg class="landscape" viewBox="0 0 560 145" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="fade">
+              <stop stop-color="white" stop-opacity="0" />
+              <stop offset=".22" stop-color="white" />
+              <stop offset=".87" stop-color="white" />
+              <stop offset="1" stop-color="white" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="mist" x2="0" y2="1">
+              <stop offset=".55" stop-color="white" />
+              <stop offset="1" stop-color="white" stop-opacity="0" />
+            </linearGradient>
+            <mask id="sides"><rect width="560" height="145" fill="url(#fade)" /></mask>
+            <mask id="bottom"><rect width="560" height="145" fill="url(#mist)" /></mask>
+            <filter id="paper">
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency=".46"
+                numOctaves="3"
+                stitchTiles="stitch"
+              />
+            </filter>
+            <filter id="rough">
+              <feTurbulence baseFrequency=".075" numOctaves="3" result="n" />
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="5" />
+            </filter>
+            <g id="pine" fill="#838879">
+              <path d="m0 0-3 7 1-1-3 6 2-1-4 6h6v4h2v-4h6l-4-6 2 1-4-7 2 2Z" />
+            </g>
+          </defs>
+          <g mask="url(#sides)">
+            <g mask="url(#bottom)">
+              <circle cx="358" cy="67" r="38" fill="#ed785c" />
+              <g filter="url(#rough)">
+                <path
+                  fill="#dfddcf"
+                  d="M0 93 76 89 100 80 127 87 157 79 179 81 219 69 250 70 334 91 372 68 390 71 439 54 504 79 560 72V140H0Z"
+                />
+                <path
+                  fill="#bbc1b8"
+                  d="M30 129 117 103 164 88 199 76 239 57 263 40 285 40 309 57 349 76 399 95 463 115 542 141H30Z"
+                />
+                <path
+                  fill="#fdfaf2"
+                  d="m239 57 24-17h22l24 17 24 12-24-6 7 6-21-10 3 6-16-13 5 12-14-12-11 14 4-11-31 25 15-19-21 10 14-13-29 13Z"
+                />
+                <path fill="#929d95" opacity=".4" d="M275 49 297 73 289 71 304 86 366 122 227 126Z" />
+                <path
+                  fill="#a5aa9f"
+                  d="M0 106 43 97 77 91 94 93 138 108 166 102 210 113 272 121 333 99 376 87 414 90 455 76 512 69 560 55V149H0Z"
+                />
+                <path
+                  fill="#fbfaf6"
+                  opacity=".62"
+                  d="M20 88 245 98 51 94ZM187 111 474 94 325 108ZM352 80 552 77 414 85Z"
+                />
+                <path fill="#858d82" d="m0 100 101 7 57 17 92 3 106-10 71-20 71-7 62-18v76H0Z" />
+                <g opacity=".95">
+                  <use href="#pine" transform="translate(412 90) scale(.8)" />
+                  <use href="#pine" transform="translate(421 83)" />
+                  <use href="#pine" transform="translate(433 78) scale(1.2)" />
+                  <use href="#pine" transform="translate(447 82)" />
+                  <use href="#pine" transform="translate(466 68) scale(1.6)" />
+                  <use href="#pine" transform="translate(488 68) scale(1.8)" />
+                  <use href="#pine" transform="translate(507 51) scale(2.6)" />
+                </g>
+              </g>
+              <g stroke="#75776d" stroke-width="1.5" stroke-linecap="round">
+                <path d="M144 47q6-1 10 4 3-7 10-8M177 35q4 0 7 3 3-5 8-5M184 54q4 0 6 2 2-4 6-4" />
+              </g>
+              <rect
+                width="560"
+                height="145"
+                opacity=".18"
+                filter="url(#paper)"
+                style="mix-blend-mode: multiply"
+              />
+            </g>
+          </g>
+        </svg>
+      </div>
+      <section id="studio" class="grid">
+        <article class="panel character">
+          <div class="row">
+            <h2><i data-icon="ScanFace"></i>Character</h2>
+            <div class="sheetActions">
+              <button class="small" id="openSheet" aria-label="Reference sheet">
+                <i data-icon="LayoutGrid"></i><span>Reference sheet</span>
+              </button>
+              <button class="small" id="upload" aria-label="Upload image">
+                <i data-icon="Upload"></i><span>Upload image</span>
+              </button>
+            </div>
+            <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden />
+          </div>
+          <div class="portrait" id="drop">
+            <canvas id="preview" width="1536" height="1024" aria-label="Character preview"></canvas>
+            <div class="overlay">
+              <button data-look="framing" id="workflowLink">
+                <i data-icon="PanelsTopLeft"></i>Workflow</button
+              ><button id="adjust"><i data-icon="SlidersHorizontal"></i>Adjust</button
+              ><button
+                id="downloadLook"
+                aria-label="Download episode still"
+                title="Download episode still"
+              >
+                <i data-icon="Download"></i></button
+              ><button id="expand" aria-label="Expand preview"><i data-icon="Maximize"></i></button>
+            </div>
+            <span id="dropNote">Drop a new reference image</span>
+          </div>
+          <div class="nameLine">
+            <label for="name">Character name</label>
+            <input type="text" id="name" value="Yui" maxlength="40" autocomplete="off" />
+          </div>
+          <div class="lookLinks" aria-label="Character appearance">
+            <button data-look="background"><i data-icon="Image"></i>Background</button>
+            <button data-look="clothing"><i data-icon="Shirt"></i>Clothing</button>
+            <button data-look="hairstyle"><i data-icon="Scissors"></i>Hairstyle</button>
+          </div>
+        </article>
+        <article class="panel story">
+          <div class="row">
+            <h2><i data-icon="Feather"></i>Story</h2>
+            <button class="plain" id="reset"><i data-icon="RotateCcw"></i>Reset</button>
+          </div>
+          <div class="switch">
+            <button id="brief" aria-pressed="true"><i data-icon="PenLine"></i>My idea</button
+            ><button id="random" aria-pressed="false"><i data-icon="Dices"></i>Surprise me</button>
+          </div>
+          <div class="idea" id="idea">
+            <textarea
+              id="story"
+              maxlength="1200"
+              aria-label="Story brief"
+              placeholder="She stopped by our favorite bakery and bought two cream buns. On the way home…"
+            ></textarea
+            ><span id="count">0 / 1200</span>
+          </div>
+          <div id="surprise" class="idea" hidden>
+            <p>Combine the portrait with a twist</p>
+            <strong id="twist"></strong
+            ><button class="plain" id="shuffle"><i data-icon="Shuffle"></i>New twist</button>
+          </div>
+          <div class="split">
+            <label
+              >Japanese level<span class="select"
+                ><select id="level">
+                  <option value="N5">N5 · Beginner</option>
+                  <option value="N4">N4 · Elementary</option></select
+                ><i data-icon="ChevronDown"></i></span
+            ></label>
+            <label
+              >Length<span class="select"
+                ><select id="length">
+                  <option value="30">30 seconds</option>
+                  <option value="60" selected>1 minute</option>
+                  <option value="180">3 minutes</option></select
+                ><i data-icon="ChevronDown"></i></span
+            ></label>
+          </div>
+          <div class="info">
+            <i data-icon="Languages"></i>Japanese, kana, romaji &amp; Thai translation
+          </div>
+          <button class="primary" id="generate"><i data-icon="Sparkles"></i>Generate script</button>
+        </article>
+      </section>
+      <p id="disclosure">
+        <i data-icon="Info"></i>Generating sends the preview and writing context to Codex.
+      </p>
+      <p role="alert" id="error"></p>
+      <section id="library" hidden></section>
+      <section id="reader" hidden></section>
+    </main>
+    <dialog id="settings">
+      <form method="dialog" class="row">
+        <h2>Codex CLI</h2>
+        <button aria-label="Close"><i data-icon="X"></i></button>
+      </form>
+      <p id="status" aria-live="polite">Checking sign-in…</p>
+      <button class="small" id="signin">Sign in with ChatGPT<i data-icon="ExternalLink"></i></button>
+      <label
+        >Model override (optional)<input
+          type="text"
+          id="model"
+          placeholder="Codex default"
+          maxlength="80"
+      /></label>
+      <p>
+        Uses your installed CLI and ChatGPT plan. No API key is needed. Your preview, writing prompt and
+        story settings go to Codex. Scripts are saved in this project.
+      </p>
+      <button class="primary" id="saveModel">Done</button>
+    </dialog>
+    <dialog id="editor">
+      <div class="row">
+        <h2>Adjust character</h2>
+        <button id="cancelEdit" aria-label="Cancel adjustments"><i data-icon="X"></i></button>
+      </div>
+      <canvas
+        id="editCanvas"
+        width="1200"
+        height="800"
+        aria-label="Drag to reposition the portrait"
+      ></canvas>
+      <div class="row">
+        <label class="fitOption"><input id="fitPhoto" type="checkbox" />Fit whole image</label
+        ><button id="resetEdit" class="plain"><i data-icon="RotateCcw"></i>Reset</button>
+      </div>
+      <div id="controls"></div>
+      <div class="row">
+        <button class="plain" id="base">Use original</button
+        ><button class="plain" id="sample">Load sample</button>
+      </div>
+      <button class="primary" id="apply">Apply changes</button>
+    </dialog>
+    <dialog id="sheet" aria-labelledby="sheetTitle">
+      <div class="row">
+        <h2 id="sheetTitle"><i data-icon="LayoutGrid"></i>Character references</h2>
+        <button class="plain" id="exportSheet"><i data-icon="Download"></i>Save PNG</button>
+        <button id="closeSheet" aria-label="Close reference sheet"><i data-icon="X"></i></button>
+      </div>
+      <div class="sheetBase">
+        <img id="sheetBase" alt="Original portrait" />
+        <div class="sourceTitle">
+          <strong id="sheetName"></strong><small>Original · stays fixed</small>
+        </div>
+        <div class="refCount">
+          <strong id="countRefs"></strong><progress id="refMeter" max="32"></progress>
+        </div>
+        <div class="batchActions">
+          <select id="batchMode" aria-label="Batch scope">
+            <option value="missing">Missing only</option>
+            <option value="all">All 32 · replace existing</option>
+          </select>
+          <button id="generateRefs" class="primary"></button>
+        </div>
+      </div>
+      <div class="batchInfo">
+        <span id="batchStatus" role="status"></span>
+        <button class="plain" id="checkRefs">Check connection</button>
+        <button class="plain" id="exportPrompts">Save prompts</button>
+      </div>
+      <div id="sections" aria-label="Reference categories"></div>
+      <div class="sheetGrid">
+        <div>
+          <div id="slots"></div>
+          <p id="sheetTip"></p>
+        </div>
+        <div class="slotPanel">
+          <div class="row">
+            <strong id="slotName"></strong>
+            <div>
+              <button id="saveRef" title="Download this photo" aria-label="Download this photo">
+                <i data-icon="Download"></i></button
+              ><button class="plain" id="removeRef">Remove</button>
+            </div>
+          </div>
+          <div id="slotPreview">
+            <img id="slotPhoto" alt="Selected reference" hidden /><span id="noPhoto">Add a photo</span>
+          </div>
+          <div class="sheetActions">
+            <button class="small" id="addRef"></button>
+            <button class="small" id="makeRef"><i data-icon="Sparkles"></i>Generate</button>
+          </div>
+          <input type="file" id="refFile" accept="image/jpeg,image/png,image/webp" hidden />
+          <button class="primary" id="useRef">Use in look<i data-icon="ArrowRight"></i></button>
+          <div class="row">
+            <button id="undoRef" class="plain" hidden>Restore previous</button
+            ><button id="promptRef" class="plain">Copy prompt</button>
+          </div>
+          <p id="refStatus" role="status"></p>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="appearance" aria-labelledby="appearanceTitle">
+      <div class="row">
+        <h2 id="appearanceTitle"><i data-icon="WandSparkles"></i>Look workflow</h2>
+        <button class="plain" id="resetNodes"><i data-icon="RotateCcw"></i>Reset layout</button>
+        <button id="closeLook" aria-label="Close appearance"><i data-icon="X"></i></button>
+      </div>
+      <div class="lookGrid" id="board">
+        <svg id="wires" aria-hidden="true">
+          <path id="baseWire" />
+          <path id="guideWire" />
+          <path id="resultWire" />
+        </svg>
+        <div class="node" id="identityNode">
+          <div class="nodeHead"><i data-icon="ScanFace"></i>Base portrait</div>
+          <img id="baseThumb" alt="Original portrait" />
+          <small id="baseCaption">Picture 1 · Original</small>
+          <button id="resetMaster" class="plain" hidden>Use original instead</button>
+          <span class="port out" id="baseOut"></span>
+        </div>
+        <div class="node" id="refNode">
+          <div class="nodeHead"><i data-icon="ImagePlus"></i>Reference</div>
+          <div class="guideBox">
+            <img id="guideThumb" hidden alt="Edit reference" />
+            <button class="plain" id="chooseGuide"><i data-icon="ImagePlus"></i>Add reference</button>
+            <button id="clearGuide" aria-label="Detach reference" hidden><i data-icon="X"></i></button>
+          </div>
+
+          <button class="small" id="connectGuide" hidden></button>
+          <small id="guideHint">Optional · Choose a photo</small>
+          <button
+            class="port out"
+            id="refOut"
+            aria-label="Connect or disconnect reference"
+            title="Click or drag to the reference input"
+          ></button>
+        </div>
+        <div class="node lookForm" id="editNode">
+          <div class="nodeHead"><i data-icon="WandSparkles"></i>MiniMax H3 Image</div>
+          <span class="port in" id="baseIn"></span>
+          <button
+            class="port in"
+            id="refIn"
+            aria-label="Toggle reference input"
+            title="Connect or disconnect reference"
+          ></button>
+          <span class="port out" id="editOut"></span>
+          <label for="framing">Framing</label>
+          <select id="framing">
+            <option value="">Keep original</option>
+            <option value="chest">Chest-up · Close conversation</option>
+            <option value="waist">Waist-up · Upper body</option>
+            <option value="full">Full body · Head to toe</option>
+          </select>
+          <details id="performance">
+            <summary>Angle, expression &amp; pose</summary>
+            <label>Face angle<select id="angle"></select></label>
+            <label>Expression<select id="expression"></select></label>
+            <label>Pose<select id="pose"></select></label>
+          </details>
+          <div id="lookFields"></div>
+          <details id="styling">
+            <summary>Accessories, makeup &amp; scene</summary>
+            <label
+              >Accessories<input id="accessories" maxlength="75" placeholder="Small gold earrings"
+            /></label>
+            <label>Makeup<input id="makeup" maxlength="75" placeholder="Natural finish" /></label>
+            <label>Season<input id="season" maxlength="75" placeholder="Early spring" /></label>
+            <label>Lighting<input id="lighting" maxlength="75" placeholder="Soft window light" /></label>
+          </details>
+          <label
+            >Other details<input
+              id="details"
+              maxlength="100"
+              placeholder="Soft evening light, gold earrings…"
+          /></label>
+          <div class="row">
+            <button class="plain" id="clearLook"><i data-icon="RotateCcw"></i>Clear</button>
+            <button class="plain" id="copyLook"><i data-icon="Copy"></i>Copy prompt</button>
+          </div>
+        </div>
+
+        <div class="node lookPreview" id="previewNode">
+          <div class="nodeHead"><i data-icon="Image"></i>Preview</div>
+          <span class="port in" id="resultIn"></span>
+          <canvas
+            id="lookCanvas"
+            width="1050"
+            height="700"
+            aria-label="Character appearance preview"
+          ></canvas>
+          <div class="row">
+            <small id="previewLabel">Current portrait</small>
+            <button class="plain" id="compare" aria-pressed="false">Show original</button>
+          </div>
+          <p id="h3Help" aria-live="polite"></p>
+          <details id="setup">
+            <summary>MiniMax H3 setup</summary>
+            <ol>
+              <li>Run ComfyUI on the RTX 3090. Load the single-image H3 edit workflow.</li>
+              <li>
+                Use one Load Image, a text field set to <code>HANASHI_PROMPT</code>, and Save Image.
+              </li>
+              <li>
+                Export in API format to <code>workflows/h3-studio-api.json</code> in this project. See
+                docs/guide.md for the GPU connection.
+              </li>
+              <li>
+                For a second reference, export a two-picture graph with Load Image nodes titled
+                HANASHI_BASE and HANASHI_GUIDE to <code>workflows/h3-studio-pair-api.json</code>.
+              </li>
+            </ol>
+            <button class="small" id="recheck"><i data-icon="RefreshCw"></i>Check setup</button>
+          </details>
+        </div>
+      </div>
+      <div id="boardHint">
+        Drag a node by its header. Connect or bypass the reference with the teal dots.
+      </div>
+      <p id="editError" role="alert"></p>
+      <div class="lookFooter">
+        <button class="small" id="importLook"><i data-icon="Upload"></i>Import edited image</button>
+        <input id="lookFile" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+        <button class="primary" id="render" disabled><i data-icon="Sparkles"></i>Render preview</button>
+        <button class="primary" id="useLook" hidden><i data-icon="Check"></i>Use this look</button>
+      </div>
+    </dialog>
+    <dialog id="large">
+      <button id="closeLarge" aria-label="Close preview"><i data-icon="X"></i></button
+      ><img alt="Full character preview" id="full" />
+    </dialog>
+    <dialog id="progress">
+      <div class="spinner"></div>
+      <strong id="batchProgress" hidden></strong>
+      <h2 id="jobMessage">Writing…</h2>
+      <p id="jobHint"></p>
+      <button class="small" id="stop">Cancel</button>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

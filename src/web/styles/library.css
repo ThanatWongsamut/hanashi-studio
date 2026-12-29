@@ -1,0 +1,80 @@
+#library,
+#reader {
+  padding-bottom: 60px;
+}
+.scriptItem {
+  display: flex;
+  align-items: center;
+  gap: 21px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.scriptItem img,
+.actions img {
+  width: 112px;
+  aspect-ratio: 1.5;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.scriptItem p {
+  font-size: 18px;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.scriptItem i {
+  margin-left: auto;
+}
+.paper {
+  padding: 24px 32px;
+}
+.actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.actions a {
+  margin-left: auto;
+}
+.line {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 20px 0;
+  overflow-wrap: anywhere;
+}
+.line small {
+  color: var(--accent);
+  padding-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.line p {
+  line-height: 1.7;
+  color: var(--soft);
+}
+.line .jp {
+  font-size: 20px;
+  color: var(--ink);
+  font-weight: 550;
+}
+.line .th {
+  margin-top: 6px;
+  color: #464437;
+}
+.paper .actions {
+  margin-bottom: 22px;
+}
+.empty {
+  padding: 60px 26px;
+  text-align: center;
+}
+.empty h2 {
+  justify-content: center;
+}
+.empty p {
+  color: var(--soft);
+  margin: 10px 0 24px;
+}
+.empty a {
+  display: inline-flex;
+  width: auto;
+}
