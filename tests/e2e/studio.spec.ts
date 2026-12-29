@@ -1,37 +1,7 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { episode } from '../helpers.ts';
-
-const test = base.extend<{ studio: Page }>({
-  studio: async ({ page }, use) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    page.on('response', (res) => {
-      if (res.status() >= 400) errors.push(res.status() + ' ' + res.url());
-    });
-    await page.goto('/');
-    await expect(page.locator('#generate')).toBeEnabled();
-    await expect(page.locator('#connect')).toHaveClass(/connected/);
-    await use(page);
-    expect(errors).toEqual([]);
-  },
-});
-async function openSheet(page: Page) {
-  await page.click('#openSheet');
-  await expect(page.locator('#sheet')).toBeVisible();
-  await expect(page.locator('#batchMode')).toBeEnabled();
-}
-async function fits(page: Page, selector = 'html') {
-  await expect
-    .poll(() => page.locator(selector).evaluate((el) => el.scrollWidth - el.clientWidth))
-    .toBeLessThanOrEqual(1);
-}
-async function visitPhone(page: Page) {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await fits(page);
-}
-const picture = 'apps/web/public/yui.png';
-const upload = 'apps/web/public/assets/yui-master.png';
+import { test, openSheet, visitPhone, fits, picture, upload } from './fixture.ts';
 
 test('sample, adjustment, drag and drop, export and per-view undo survive a reload', async ({
   studio: page,

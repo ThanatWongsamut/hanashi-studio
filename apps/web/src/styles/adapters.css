@@ -1,0 +1,476 @@
+.workflowToolbar {
+  justify-content: flex-start;
+  gap: 16px;
+  position: sticky;
+  top: -20px;
+  z-index: 1001;
+  background: #fffefa;
+  margin: -12px 0;
+  padding: 12px 0;
+}
+.workflowToolbar #addNode {
+  background: #343630;
+  color: white;
+  border-color: #343630;
+  padding: 8px 12px;
+}
+.workflowToolbar #addNode:hover {
+  background: #51534b;
+}
+#nodeLibrary {
+  width: min(470px, 94vw);
+  max-height: 90dvh;
+  padding: 22px;
+}
+#nodeLibrary .switch {
+  margin: 16px 0 0;
+}
+#nodeLibrary .libraryNote {
+  font-size: 14px;
+  color: #6d695f;
+  margin: 15px 0;
+}
+.nodeOptions,
+.savedNodes {
+  display: grid;
+  gap: 6px;
+}
+.nodeOptions button,
+.savedNodes > div,
+.presetPreview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  padding: 9px;
+  border-radius: 12px;
+  text-align: left;
+}
+.nodeOptions button:hover,
+.savedNodes > div:hover {
+  background: #fbf5ee;
+  border-color: #d9bc9e;
+}
+.nodeOptions button > i:first-child,
+.presetPreview > i,
+.loadPreset > i:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  height: 38px;
+  background: #f6ead8;
+  color: #89541f;
+  border-radius: 9px;
+}
+.nodeOptions button > i:last-child,
+.loadPreset > i:last-child {
+  margin-left: auto;
+}
+#nodeLibrary strong,
+#nodeLibrary small {
+  display: block;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#nodeLibrary strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+#nodeLibrary small {
+  font-size: 12px;
+  color: #716e65;
+  font-weight: 400;
+}
+.savedNodes > div {
+  gap: 4px;
+  padding: 6px;
+}
+.savedNodes .loadPreset {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 4px;
+}
+.savedNodes .loadPreset span {
+  min-width: 0;
+}
+.deleteChoice {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.deleteChoice button {
+  padding: 5px;
+}
+.deleteChoice button:first-child {
+  color: var(--accent);
+}
+#nodeLibrary img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: 7px;
+  background: var(--warm);
+}
+#nodeLibrary .presetPreview {
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+#nodeLibrary .presetPreview p {
+  margin: 2px 0;
+  font-size: 14px;
+}
+#nodeLibrary [role='alert'],
+.adapterFields [role='alert'] {
+  color: #a53d2f;
+  margin: 10px 0;
+}
+#presetName {
+  margin-top: 6px;
+}
+#confirmPreset {
+  width: 100%;
+}
+
+#board.withAdapters #baseIn {
+  top: 93px;
+}
+#board.withAdapters #refIn {
+  top: 138px;
+}
+#board .adapterPort {
+  pointer-events: all;
+  cursor: crosshair;
+  background: #fffefa;
+  border: 3px solid #a36c34;
+  touch-action: none;
+}
+#board .adapterPort[aria-pressed='true'] {
+  background: #a36c34;
+  border: 2px solid #fffefa;
+}
+#board .adapterPort:hover {
+  box-shadow: 0 0 0 6px #a36c3420;
+}
+#board .adapterNode {
+  padding: 12px;
+  scroll-margin: 70px 0 92px;
+  min-width: 0;
+}
+#board .adapterNode .nodeHead {
+  margin: -12px -12px 10px;
+  padding: 6px 9px 6px 13px;
+  gap: 4px;
+  background: #f5e9d5;
+  color: #794919;
+}
+#board .adapterNode .nodeHead > i {
+  margin-right: 4px;
+}
+#board .adapterNode .nodeHead::after {
+  display: none;
+}
+#board .adapterNode .nodeHead > span {
+  margin-right: auto;
+  min-width: 0;
+}
+#board .adapterNode .nodeHead button {
+  padding: 5px;
+  color: inherit;
+  border-radius: 6px;
+}
+#board .adapterNode .nodeHead button:hover {
+  background: #fffefa;
+}
+#board .adapterNode .nodeHead button svg {
+  width: 15px;
+  height: 15px;
+}
+#board .adapterNode .nodePower[aria-pressed='true'] {
+  background: #fffefa;
+  color: #24715e;
+}
+#board .adapterNode.bypassed .nodeHead {
+  background: #eae8e3;
+  color: #736f68;
+}
+#board .adapterNode .nodeSummary {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  padding: 0 2px;
+  color: #726a5e;
+  font-weight: 450;
+  font-size: 13px;
+  text-align: left;
+}
+.nodeSummary img {
+  width: 28px;
+  height: 25px;
+  background: var(--warm);
+  object-fit: contain;
+  border-radius: 4px;
+}
+.nodeSummary span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.adapterModes {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.54fr;
+  background: var(--warm);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 1px;
+}
+.adapterModes button {
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 6px 2px;
+  border-radius: 7px;
+}
+.adapterModes [aria-pressed='true'] {
+  background: #fffefa;
+  color: var(--accent);
+  box-shadow: 0 1px 3px #46332122;
+}
+#board .adapterFields textarea {
+  margin: 9px 0 0;
+  min-height: 56px;
+  height: auto;
+  resize: vertical;
+  width: 100%;
+  border: 1px solid #ddd8cc;
+  background: white;
+  display: block;
+  line-height: 1.35;
+  padding: 8px 9px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+#board .adapterFields .choices {
+  margin: 7px 0 0;
+}
+#board .adapterFields .choices button {
+  padding: 3px 6px;
+}
+.adapterFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 8px;
+}
+.adapterFoot button,
+.adapterPhoto button {
+  font-size: 12px;
+  gap: 5px;
+  padding: 5px 2px;
+}
+.adapterFoot button svg,
+.adapterPhoto button svg {
+  width: 15px;
+  height: 15px;
+}
+.toggleAdapter {
+  color: #776d62;
+}
+.bypassed .toggleAdapter {
+  color: #a34228;
+}
+.adapterPhoto {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: #faf7f1;
+  border: 1px dashed #c5b6a3;
+  margin-top: 9px;
+  padding: 6px;
+  gap: 6px;
+  border-radius: 9px;
+}
+.adapterPhoto.over {
+  border-color: var(--accent);
+  background: #fff3eb;
+}
+.adapterPhoto .photoPicker {
+  min-height: 46px;
+  flex: 1;
+}
+.adapterPhoto.filled .photoPicker {
+  justify-content: flex-start;
+}
+.adapterPhoto .sheetPicker {
+  border-left: 1px solid var(--line);
+  padding: 5px 6px 5px 11px;
+  border-radius: 0;
+  color: #84603d;
+}
+.adapterPhoto img {
+  width: 60px;
+  height: 54px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #ede9e2;
+}
+.adapterPhoto .detachImage {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  background: white;
+  border-radius: 50%;
+  padding: 3px;
+}
+.adapterPhoto .detachImage svg {
+  width: 14px;
+  height: 14px;
+}
+.linkedSources {
+  display: grid;
+  gap: 5px;
+  margin: 7px 0 11px;
+}
+.sourceRow {
+  position: relative;
+}
+#board .sourceRow .adapterPort.in {
+  left: -24px;
+}
+.linkedSources button {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  border: 1px solid #e6d8c4;
+  background: #fdf8ef;
+  color: #74491e;
+  font-size: 13px;
+  padding: 7px 9px;
+  gap: 6px;
+  border-radius: 9px;
+}
+.linkedSources button.disconnected {
+  background: var(--warm);
+  color: #716d65;
+  border-color: var(--line);
+}
+.linkedSources button svg {
+  width: 15px;
+  height: 15px;
+}
+#board .linkedSources small {
+  margin: 0 0 0 auto;
+  font-size: 12px;
+}
+#passPlan {
+  border-top: 1px solid var(--line);
+  margin: 10px 0 0;
+  padding: 10px 0 3px;
+  font-size: 13px;
+  color: #85531f;
+}
+#passPlan strong,
+#passPlan span {
+  display: block;
+}
+#passPlan span {
+  color: var(--ink);
+  margin-top: 3px;
+}
+@media (min-width: 921px) {
+  #board.withAdapters :is(#identityNode, #refNode) {
+    display: grid;
+    grid-template-columns: minmax(72px, 0.75fr) 1fr;
+    column-gap: 12px;
+    align-items: center;
+    padding-bottom: 11px;
+  }
+  #board.withAdapters :is(#identityNode, #refNode) .nodeHead {
+    grid-column: 1/-1;
+    padding: 7px 14px;
+    margin-bottom: 9px;
+  }
+  #board.withAdapters #baseThumb {
+    grid-row: 2/4;
+    height: 60px;
+    width: 100%;
+    aspect-ratio: auto;
+  }
+  #board.withAdapters #baseCaption {
+    margin: 0;
+  }
+  #board.withAdapters #resetMaster {
+    margin: 0;
+    font-size: 12px;
+    text-align: left;
+    justify-content: flex-start;
+  }
+  #board.withAdapters .guideBox {
+    grid-row: 2/4;
+    margin: 0;
+    min-height: 48px;
+    padding: 1px;
+  }
+  #board.withAdapters #guideThumb {
+    height: 50px;
+  }
+  #board.withAdapters #chooseGuide {
+    font-size: 12px;
+    padding: 4px;
+  }
+  #board.withAdapters #chooseGuide i {
+    display: none;
+  }
+  #board.withAdapters #guideHint {
+    margin: 0;
+  }
+  #board.withAdapters #connectGuide {
+    padding: 4px;
+  }
+}
+@media (max-width: 920px) {
+  #appearance .workflowToolbar {
+    top: -14px;
+    gap: 8px;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  #appearance .workflowToolbar h2 {
+    flex: 1 1 auto;
+  }
+  #appearance .workflowToolbar #closeLook {
+    margin-left: auto;
+  }
+  #board .adapterNode .nodeHead button {
+    padding: 8px;
+  }
+}
+@media (max-width: 500px) {
+  #appearance .workflowToolbar h2 {
+    flex: 1 1 calc(100% - 55px);
+  }
+  #appearance .workflowToolbar #closeLook {
+    order: 1;
+  }
+  #appearance .workflowToolbar #addNode,
+  #appearance .workflowToolbar #showPresets {
+    order: 2;
+  }
+  #nodeLibrary {
+    padding: 15px;
+  }
+  #appearance .lookFooter button {
+    font-size: 12px;
+    padding: 10px;
+    line-height: 1.35;
+  }
+  .adapterModes button {
+    font-size: 11px;
+  }
+  .adapterPhoto .sheetPicker {
+    padding: 5px;
+  }
+}

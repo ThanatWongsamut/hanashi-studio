@@ -60,16 +60,38 @@ export function createActions({ writer, renderer, episodes, files, extraActions 
       message: 'Sending the portrait to ComfyUI…',
       prepare(input) {
         const data = editRequest.parse(input);
+        // Check every input before reserving the GPU or submitting a paid render.
+        const passes = [data, ...(data.extraPasses ?? [])].map((pass) => ({
+          change: pass.change,
+          guide: pass.guide ? decodePng(pass.guide) : undefined,
+        }));
         return {
           image: decodePng(data.image),
-          change: data.change,
-          guide: data.guide ? decodePng(data.guide) : undefined,
+          passes,
           vary: data.vary === true,
         };
       },
-      async run(context, input) {
-        const preview = await renderer.edit({ ...context, ...input });
-        context.signal.throwIfAborted();
+      async run(context, { image, passes, vary }) {
+        let preview = '';
+        for (const [index, pass] of passes.entries()) {
+          context.signal.throwIfAborted();
+          const multi = passes.length > 1;
+          const progress = (message: string) =>
+            context.progress(
+              multi ? 'Pass ' + (index + 1) + ' of ' + passes.length + ' · ' + message : message
+            );
+          if (multi) progress('Sending reference to ComfyUI…');
+          preview = await renderer.edit({
+            ...context,
+            ...pass,
+            progress,
+            image,
+            vary,
+            id: multi ? context.id + '-pass-' + (index + 1) : context.id,
+          });
+          context.signal.throwIfAborted();
+          if (index + 1 < passes.length) image = decodePng(preview);
+        }
         await files.savePreview(context.id, preview);
       },
     })

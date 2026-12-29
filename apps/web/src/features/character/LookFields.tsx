@@ -1,7 +1,8 @@
 import { useLayoutEffect, useState } from 'react';
-import { Copy, RotateCcw } from 'lucide-react';
+import { Copy, RotateCcw, ChevronRight } from 'lucide-react';
 import {
   fields,
+  adapterTitle,
   performanceGroups,
   sections,
   sectionFor,
@@ -13,6 +14,10 @@ import {
 } from '@hanashi/domain';
 import { Icon } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/button.tsx';
+
+import type { AdapterKind, LookAdapter } from '@hanashi/contracts';
+import { AdapterInputPort } from './FlowBoard.tsx';
+import { adapterIcons, modeLabel } from './AdapterNode.tsx';
 
 const detailFields = {
   accessories: ['Accessories', 'Small gold earrings'],
@@ -30,6 +35,8 @@ interface Props {
   update: (key: LookKey, value: string) => void;
   clear: () => void;
   prompt: string;
+  adapters: LookAdapter[];
+  focusAdapter: (key: AdapterKind) => void;
   onError: (error: string) => void;
 }
 export function LookFields({
@@ -40,8 +47,11 @@ export function LookFields({
   update,
   clear,
   prompt,
+  adapters,
+  focusAdapter,
   onError,
 }: Props) {
+  const controlledByNode = (key: AdapterKind) => adapters.some((a) => a.kind === key);
   const [copied, setCopied] = useState(false);
   const [performance, showPerformance] = useState(() => performanceKeys.some((key) => !!values[key]));
   const [stylingOpen, showStyling] = useState(() => styling.some((key) => !!values[key]));
@@ -50,9 +60,7 @@ export function LookFields({
       document.getElementById(selected)?.focus({ preventScroll: true });
   }, []);
   async function copy() {
-    const text =
-      'Preserve the facial features, identity and age of the woman in <Picture 1>. Photorealistic. ' +
-      prompt;
+    const text = prompt;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -110,43 +118,71 @@ export function LookFields({
           );
         })}
       </details>
-      <div id="lookFields">
-        {appearanceKeys.map((key) => {
-          const [label, ...choices] = fields[key];
-          return (
-            <div key={key}>
-              <label htmlFor={key} className={key === selected ? 'selected' : ''}>
-                {label}
-                <input
-                  {...field(key)}
-                  maxLength={110}
-                  placeholder="Keep original or describe a change"
-                />
-              </label>
-              <div className="choices">
-                {choices.map((choice) => (
-                  <Button
-                    key={choice}
-                    data-choice={key}
-                    aria-pressed={values[key] === choice}
-                    onClick={() => update(key, values[key] === choice ? '' : choice)}
-                  >
-                    {choice}
-                  </Button>
-                ))}
-              </div>
+      {!!adapters.length && (
+        <div className="linkedSources">
+          {adapters.map((node) => (
+            <div className="sourceRow" key={node.kind}>
+              <AdapterInputPort node={node} />
+              <Button
+                aria-label={'Show ' + adapterTitle(node.kind) + ' node'}
+                onClick={() => focusAdapter(node.kind)}
+                className={node.enabled ? '' : 'disconnected'}
+              >
+                <Icon as={adapterIcons[node.kind]} />
+                <span>{adapterTitle(node.kind)}</span>
+                <small>{node.enabled ? modeLabel[node.mode] : 'Bypassed'}</small>
+                <Icon as={ChevronRight} />
+              </Button>
             </div>
-          );
-        })}
+          ))}
+        </div>
+      )}
+      <div id="lookFields">
+        {appearanceKeys
+          .filter((key) => !controlledByNode(key))
+          .map((key) => {
+            const [label, ...choices] = fields[key];
+            return (
+              <div key={key}>
+                <label htmlFor={key} className={key === selected ? 'selected' : ''}>
+                  {label}
+                  <input
+                    {...field(key)}
+                    maxLength={110}
+                    placeholder="Keep original or describe a change"
+                  />
+                </label>
+                <div className="choices">
+                  {choices.map((choice) => (
+                    <Button
+                      key={choice}
+                      data-choice={key}
+                      aria-pressed={values[key] === choice}
+                      onClick={() => update(key, values[key] === choice ? '' : choice)}
+                    >
+                      {choice}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
       </div>
-      <details id="styling" open={stylingOpen} onToggle={(e) => showStyling(e.currentTarget.open)}>
+      <details
+        hidden={styling.every(controlledByNode)}
+        id="styling"
+        open={stylingOpen}
+        onToggle={(e) => showStyling(e.currentTarget.open)}
+      >
         <summary>Accessories, makeup &amp; scene</summary>
-        {styling.map((key) => (
-          <label key={key}>
-            {detailFields[key][0]}
-            <input {...field(key)} maxLength={75} placeholder={detailFields[key][1]} />
-          </label>
-        ))}
+        {styling
+          .filter((key) => !controlledByNode(key))
+          .map((key) => (
+            <label key={key}>
+              {detailFields[key][0]}
+              <input {...field(key)} maxLength={75} placeholder={detailFields[key][1]} />
+            </label>
+          ))}
       </details>
       <label>
         Other details

@@ -21,6 +21,12 @@ Open **[Hanashi Studio](http://127.0.0.1:8765)**. Select **Reference sheet** on 
 
 ![Hanashi Studio with Yui’s portrait, character controls and the story editor](docs/images/studio.png)
 
+## Build a reusable look
+
+Open **Workflow → Add node → Clothing**. Choose **Text**, **Image** or **Text + image**. Drop in a reference, add “Keep the neckline. Use soft blue cotton.” and select **Save preset**. Open **Presets** to reuse it with another portrait.
+
+Add separate nodes for **Hairstyle**, **Background**, **Accessories**, **Makeup**, **Season** and **Lighting**. All text can share one render. Each connected photo uses one paired H3 pass. The preview shows the order and total before you render. [See the four-node example](docs/guide.md#reusable-styling-nodes).
+
 ## Make an episode
 
 | Task | What you need |
@@ -34,9 +40,9 @@ Try the [cream bun story](examples/cream-buns/brief.md) and see [four annotated 
 
 ## Where your work goes
 
-- **Browser** — The current character, individual references, undo history and story settings belong to this browser profile and address. Export important images before clearing site data.
+- **Browser** — The current character, individual references, saved node presets, undo history and story settings belong to this browser profile and address. Export important images before clearing site data.
 - **Local disk** — `episodes/` holds saved stories and portraits. `data/` holds a SQLite index, job state and temporary render files. A batch can finish with the tab closed while the server runs. Reopen the same sheet to import the results. See [storage and retention](docs/guide.md#storage-and-recovery).
-- **Connected services** — Script generation sends the applied preview and writing context to Codex. Rendering sends the selected base, optional guide and instructions to ComfyUI. Git ignores personal media, local workflows and runtime data.
+- **Connected services** — Script generation sends the applied preview and writing context to Codex. Each render sends the selected base or previous result, instructions and up to one connected guide to ComfyUI. Git ignores personal media, local workflows and runtime data.
 
 ## Develop
 

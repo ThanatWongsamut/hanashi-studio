@@ -23,6 +23,8 @@ export function Modal({ onDismiss, children, ...props }: ModalProps) {
       {...props}
       ref={target}
       onCancel={(event) => {
+        // React bubbles cancel events from nested portals to their parent dialog.
+        event.stopPropagation();
         event.preventDefault();
         onDismiss?.();
       }}

@@ -17,13 +17,24 @@ export const rendererResponse = z.object({ state: rendererSchema });
 export const jobCreated = z.object({ id: idSchema });
 export const pngSchema = z.string().startsWith('data:image/png;base64,');
 export const scriptRequest = optionsSchema.extend({ action: z.literal('script'), image: pngSchema });
-export const editRequest = z.object({
-  action: z.literal('edit'),
-  image: pngSchema,
-  guide: pngSchema.optional(),
-  vary: z.boolean().optional(),
-  change: z.string().max(1800).regex(/\S/),
-});
+const editPrompt = z.string().max(2600).regex(/\S/);
+export const editRequest = z
+  .object({
+    action: z.literal('edit'),
+    image: pngSchema,
+    guide: pngSchema.optional(),
+    vary: z.boolean().optional(),
+    change: editPrompt,
+    extraPasses: z
+      .array(z.object({ change: editPrompt, guide: pngSchema }))
+      .min(1)
+      .max(7)
+      .optional(),
+  })
+  .refine((data) => !data.extraPasses || !!data.guide, {
+    path: ['guide'],
+    message: 'A multi-pass edit needs a guide for each pass.',
+  });
 export const sheetKeySchema = z.string().regex(/^sheet-v1-(?:\d{1,3}-){31}\d{1,3}$/);
 const slot = z.number().int().nonnegative();
 export const batchRequest = z.object({

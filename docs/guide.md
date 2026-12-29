@@ -29,14 +29,29 @@ Upload a portrait under **Character** and open **Reference sheet**. The original
 
 Open **Workflow** on the portrait. The **Background**, **Clothing** and **Hairstyle** shortcuts open the same editor. Drag headers to move nodes on desktop. **Reset layout** restores their positions. The same controls appear in a vertical stack on smaller screens.
 
-1. **Base portrait** supplies picture 1. It defaults to the uploaded original. Select **Identity → Neutral master → Use as look base** for a simple, fully clothed starting point. **Use original instead** switches back. Re-select the master and any guide after a reload.
-2. **Reference** accepts one optional picture. Select **Add reference** to choose a view from the character sheet or upload an edit guide. **Bypass** switches to the single-image workflow and keeps the guide available. **Connect** restores it. You can also click a teal socket or drag from the reference output to the matching input.
+1. **Base portrait** supplies picture 1. It defaults to the uploaded original. Select **Identity → Neutral master → Use as look base** for a simple, fully clothed starting point. **Use original instead** switches back. Re-select the master and the general Reference after a reload. Applied styling nodes reopen with the current portrait.
+2. **Reference** accepts one optional picture. Select **Add reference** to choose a view from the character sheet or upload an edit guide. **Bypass** disconnects this source and keeps its picture available. **Connect** restores it. You can also click a teal socket or drag from the reference output to the matching input.
 3. **MiniMax H3 Image** controls framing and the edit prompt. Expand **Angle, expression & pose** or **Accessories, makeup & scene** to direct multiple details in text. A connected face, expression or pose photo takes priority over its corresponding text preset. Choose **Keep original**, **Chest-up**, **Waist-up** or **Full body**. Choosing an upper-body reference sets waist-up automatically. You can still change the framing or use a different guide for clothing. Framing is a request to the model. A wider shot needs a new render or an imported photo that includes the torso.
 4. **Preview** shows the current portrait until you render or import a result. Use **Show original** to compare and **Use this look** to apply. **Adjust → Fit whole image** retains a vertical image’s proportions in the saved preview. Uncheck it for a 3:2 crop. Use the download arrow on the main portrait for the styled episode PNG.
 
-Hanashi uses a fixed four-node layout with one switchable connection. Edit the actual model, sampler, resolution and graph wiring in ComfyUI, then export the API workflows below.
+The four starting nodes handle the base, general reference, model and preview. **Add node** creates a separate input for a feature. Edit the actual model, sampler, resolution and graph wiring in ComfyUI, then export the API workflows below.
 
 ![Look workflow with base, guide, MiniMax H3 settings and preview](images/look-workflow.png)
+
+### Reusable styling nodes
+
+![Clothing with a reference image and instructions, a low bun, small gold hoops and a café background in the look editor](images/styling-nodes.png)
+
+1. Open **Workflow → Add node**. Pick **Clothing**, **Hairstyle**, **Background**, **Accessories**, **Makeup**, **Season** or **Lighting**. Each feature has one node. Choosing it again opens that node. An existing typed description or matching general reference moves into the node.
+2. Pick an input mode. **Text** accepts a description or a quick suggestion. **Image** takes a JPEG, PNG or WebP by upload or drop. **From sheet** opens the matching slot and also lets you select another view. **Text + image** uses the photo for that feature and the text for adjustments, such as “Same cut, navy instead of red.”
+3. Click **Save preset**, give it a name and save. **Presets** applies a saved node to any character. Only that feature changes. To update a preset, save under the same name for the same feature. The trash icon and **Delete** remove a saved preset. An already applied copy stays on the canvas.
+4. Toggle **Bypass** to exclude a node without losing its inputs. **Connect** restores it. On desktop you can click a socket or drag between matching sockets. Click a feature in the H3 panel to open its node. The arrow collapses it. **×** removes it. **Clear** resets the working edits and keeps your named presets.
+5. Check the pass count in **Preview**. Text-only changes use the single-image workflow in one pass. If you connect photos, the first pass includes the global settings and text-only changes. Each connected photo uses one paired pass, starting with the general reference if connected, then following node addition order. Moving cards changes their placement only.
+6. **Render preview** runs the passes in one job. Each later pass uses the previous image as its base. More passes can shift facial details. Use **Show original** and compare the face and hairline before **Use this look**. **Copy prompt** exports the instructions in order for manual use.
+
+For example, a jacket photo with a color request, a text-only low bun and a café photo use two passes. A low bun and a café described entirely with text use one pass. The 32-view sheet always uses the original independently.
+
+Unapplied edits stay in the open studio session. **Use this look** saves the current nodes with the applied portrait. Named presets are separate and survive switching the original portrait. Hidden inputs and bypassed nodes are excluded from the render request. The studio may resize guide copies to fit the local request limit. Your source files stay intact.
 
 ## Connect Codex
 
@@ -50,7 +65,7 @@ The script request uses an ephemeral read-only session in a temporary directory 
 
 | Where | What it keeps |
 | --- | --- |
-| This browser profile at this address | IndexedDB holds the source, applied look, editable sheet and one prior image per edited view. Local storage holds story settings. Refreshing an active script tab reconnects it to the job. |
+| This browser profile at this address | IndexedDB holds the source, applied look, node presets including their active photos, editable sheet and one prior image per edited view. Local storage holds story settings. Refreshing an active script tab reconnects it to the job. |
 | `episodes/` | Each saved script, brief and exact applied portrait. The studio rebuilds the library index from these folders at startup. |
 | `data/studio.sqlite` | The script index, job state, batch progress and ComfyUI receipt IDs. `data/owner.sqlite` prevents two servers from managing the same library. |
 | `data/jobs/` | Original pictures submitted for batch generation, completed batch images and individual render previews. At startup the server removes jobs and their temporary files after 30 days in a finished or failed state. Paused work survives until resumed or cancelled. |
@@ -74,7 +89,7 @@ The browser controls work independently of ComfyUI. For new clothes, locations o
 
 1. Load the two-picture MiniMax H3 edit example from the [low-RAM workflows](https://github.com/Rinne414/ComfyUI-MiniMaxH3-Tools#h3-image-low-ram). Verify it locally with two distinct pictures first. Keep the same prompt placeholder and Save Image output.
 2. Title the two **Load Image** nodes exactly `HANASHI_BASE` for picture 1 and `HANASHI_GUIDE` for picture 2. Check their wiring and the exported `_meta.title` fields. Export the API graph as `workflows/h3-studio-pair-api.json` beside the single-image graph. Hanashi identifies nodes by their titles, independent of node ID order.
-3. Select **Use in look** on one reference. The selected base supplies identity. The guide supplies the selected feature, for example the cut of a jacket. Describe any other changes in text. **Render preview** uploads just these two images to ComfyUI. If the paired graph is unavailable, the app leaves rendering disabled until you bypass or detach the reference or connect the graph. Reattach the desired guide after a page reload.
+3. Select **Use in look** on a reference or attach a photo to a [styling node](#reusable-styling-nodes). The paired graph receives one base and one guide per pass. If it is unavailable, bypass every photo input or switch each node to **Text** to use the single-image workflow.
 
 If the workflow is absent, malformed or unreachable, check **MiniMax H3 setup** inside the editor. **Copy prompt** and **Import edited image** also let you use an external image editor while retaining the original. No pending edit descriptions are sent to the script generator. It sees only the applied preview and writing context.
 
@@ -88,7 +103,7 @@ If the workflow is absent, malformed or unreachable, check **MiniMax H3 setup** 
 | Empty reference sheet after moving computers | IndexedDB belongs to a browser profile and address, including the port. Return to the original address, export the images and upload them in the new profile. |
 | No saved scripts on first launch | The server creates `episodes/` after the first successful script. Copy complete episode folders when moving the library. |
 | Sign-in works in a terminal but the studio cannot find Codex | Set `CODEX_BIN` to the executable path in the environment that launches `pnpm start`. Restart the server. |
-| One image works but adding a guide disables rendering | Check the paired API export, both node titles and ComfyUI connectivity. **Bypass** switches back to the single-image graph. |
+| One image works but adding a guide disables rendering | Check the paired API export, both node titles and ComfyUI connectivity. Bypass all photo inputs to use the single-image graph. |
 | Several references are missing after an interruption | Reopen the sheet and use **Resume**, **Retry failed** or **Missing only**, as available. Check the ComfyUI queue first if a previous render was cancelled. |
 
 ## Scope and tests

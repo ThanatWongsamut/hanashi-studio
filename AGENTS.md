@@ -21,6 +21,7 @@ Read the [README](README.md) for the first run and [architecture guide](docs/arc
 ## Preserve existing work
 
 - All 32 core views start from the same original. A replacement changes one slot. Optional guides stay outside the batch. Keep a selected neutral master independent from the original and the applied episode preview.
+- Keep styling nodes in sync across [contracts](packages/contracts/src/looks.ts), [the render planner](packages/domain/src/adapters.ts) and [the graph](apps/web/src/features/character/FlowBoard.tsx). Each feature can have one node with text, a photo or both. Exclude hidden and bypassed inputs from requests. Only the final preview can be applied. Preserve named presets when clearing a draft or changing the character.
 - Preserve numeric view IDs, `/yui.png`, IndexedDB keys, settings, saved episode paths and script line IDs. Migrate stored data explicitly if a format changes. Preserve the N5 and N4 display rules, kana, romaji, Thai translations, direct storytelling and automatic script saving.
 - Keep the server on loopback, check request origins, validate inputs and serve only public assets. Preserve provider cancellation, durable job checkpoints and atomic episode saves.
 - Use the public [sample assets](apps/web/public) and [examples](examples) in tests. Keep private images, jobs, episodes, tokens, local graphs and model weights out of Git, screenshots and logs. Real generation sends data to the configured provider.

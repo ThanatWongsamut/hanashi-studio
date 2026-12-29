@@ -8,18 +8,29 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ReactFlow,
   Handle,
   Position,
-  type Node,
+  useUpdateNodeInternals,
   type NodeProps,
   type Edge,
-  type XYPosition,
   type OnNodesChange,
 } from '@xyflow/react';
 import { ScanFace, ImagePlus, WandSparkles, Image } from 'lucide-react';
+import type { AdapterKind, LookAdapter } from '@hanashi/contracts';
+import { adapterTitle } from '@hanashi/domain';
 import { Icon } from '../../components/Modal.tsx';
+import { patchAdapter } from './adapter-state.ts';
+import {
+  layoutNodes,
+  type FixedKey,
+  type NodeKey,
+  type StudioNode,
+  type NodeSizes,
+  type Positions,
+} from './flow-layout.ts';
 
 const labels = {
   identityNode: { title: 'Base portrait', icon: ScanFace, css: '' },
@@ -27,15 +38,14 @@ const labels = {
   editNode: { title: 'MiniMax H3 Image', icon: WandSparkles, css: 'lookForm' },
   previewNode: { title: 'Preview', icon: Image, css: 'lookPreview' },
 };
-type Key = keyof typeof labels;
-const ids = Object.keys(labels) as Key[];
 interface Board {
-  content: Record<Key, ReactNode>;
+  content: Record<FixedKey, ReactNode>;
+  adapters: LookAdapter[];
+  renderAdapter: (node: LookAdapter) => ReactNode;
   linked: boolean;
   setLinked: (enabled: boolean) => void;
 }
 const FlowContext = createContext<Board | null>(null);
-type StudioNode = Node<{ kind: Key }, 'studio'>;
 const compact = matchMedia('(max-width: 920px)');
 const subscribe = (fn: () => void) => {
   compact.addEventListener('change', fn);
@@ -45,14 +55,20 @@ const subscribe = (fn: () => void) => {
 function Port({
   id,
   input = false,
-  optional = false,
+  adapter,
+  reference = false,
 }: {
   id: string;
   input?: boolean;
-  optional?: boolean;
+  adapter?: LookAdapter;
+  reference?: boolean;
 }) {
   const { linked, setLinked } = useContext(FlowContext)!;
-  const toggle = () => setLinked(!linked);
+  const optional = !!adapter || reference;
+  const enabled = adapter ? adapter.enabled : linked;
+  const toggle = () =>
+    adapter ? patchAdapter(adapter.kind, { enabled: !enabled }) : setLinked(!enabled);
+  const title = adapter ? adapterTitle(adapter.kind) : 'reference';
   return (
     <Handle
       id={id}
@@ -63,14 +79,14 @@ function Port({
       }}
       isConnectable={optional}
       isConnectableStart={optional && !input}
-      className={'port ' + (input ? 'in' : 'out')}
+      className={'port ' + (input ? 'in' : 'out') + (adapter ? ' adapterPort' : '')}
       {...(optional
         ? {
             role: 'button',
             tabIndex: 0,
-            'aria-pressed': linked,
-            'aria-label': input ? 'Toggle reference input' : 'Connect or disconnect reference',
-            title: input ? 'Connect or disconnect reference' : 'Click or drag to the reference input',
+            'aria-pressed': enabled,
+            'aria-label': 'Toggle ' + title + (input ? ' input' : ' output'),
+            title: input ? 'Toggle ' + title : 'Click or drag to the ' + title + ' input',
             onClick: toggle,
             onKeyDown: (event: React.KeyboardEvent) => {
               if (event.key === 'Enter' || event.key === ' ') {
@@ -83,10 +99,26 @@ function Port({
     />
   );
 }
-
-function Panel({ kind, ports }: { kind: Key; ports: boolean }) {
-  const { content } = useContext(FlowContext)!;
-  const { title, icon, css } = labels[kind];
+// Anchor each handle to its own row so opening a section or adding another
+// node cannot make a wire point at the neighboring feature.
+export function AdapterInputPort({ node }: { node: LookAdapter }) {
+  const stacked = useSyncExternalStore(subscribe, () => compact.matches);
+  return stacked ? null : <Port id={node.kind + 'In'} input adapter={node} />;
+}
+function Panel({ kind, ports }: { kind: NodeKey; ports: boolean }) {
+  const { content, adapters, renderAdapter } = useContext(FlowContext)!;
+  if (!(kind in labels)) {
+    const node = adapters.find((a) => a.kind === kind);
+    if (!node) return null;
+    return (
+      <div id={'adapter-' + kind} className={'node adapterNode' + (node.enabled ? '' : ' bypassed')}>
+        {ports && <Port id={kind + 'Out'} adapter={node} />}
+        {renderAdapter(node)}
+      </div>
+    );
+  }
+  const key = kind as FixedKey;
+  const { title, icon, css } = labels[key];
   return (
     <div id={kind} className={'node ' + css}>
       <div className="nodeHead">
@@ -96,122 +128,132 @@ function Panel({ kind, ports }: { kind: Key; ports: boolean }) {
       {ports && (
         <>
           {kind === 'identityNode' && <Port id="baseOut" />}
-          {kind === 'refNode' && <Port id="refOut" optional />}
+          {kind === 'refNode' && <Port id="refOut" reference />}
           {kind === 'editNode' && (
             <>
               <Port id="baseIn" input />
-              <Port id="refIn" input optional />
+              <Port id="refIn" input reference />
               <Port id="editOut" />
             </>
           )}
           {kind === 'previewNode' && <Port id="resultIn" input />}
         </>
       )}
-      {content[kind]}
+      {content[key]}
     </div>
   );
 }
-const nodeTypes = { studio: ({ data }: NodeProps<StudioNode>) => <Panel kind={data.kind} ports /> };
-const connections: Edge[] = [
-  {
-    id: 'baseWire',
-    source: 'identityNode',
-    sourceHandle: 'baseOut',
-    target: 'editNode',
-    targetHandle: 'baseIn',
-    style: { stroke: '#cb714a', strokeWidth: 2 },
-  },
-  {
-    id: 'resultWire',
-    source: 'editNode',
-    sourceHandle: 'editOut',
-    target: 'previewNode',
-    targetHandle: 'resultIn',
-    style: { stroke: '#6e75af', strokeWidth: 2 },
-  },
-  {
-    id: 'guideWire',
-    source: 'refNode',
-    sourceHandle: 'refOut',
-    target: 'editNode',
-    targetHandle: 'refIn',
-    style: { stroke: '#418a7c', strokeWidth: 2 },
-  },
-];
-const fixed = connections.slice(0, 2);
 
-// Use the same panels at phone widths. The guide button works without a precision drag.
+function DesktopNode({ data }: NodeProps<StudioNode>) {
+  const { adapters } = useContext(FlowContext)!;
+  const kinds = adapters.map((a) => a.kind).join(',');
+  const update = useUpdateNodeInternals();
+  useLayoutEffect(() => {
+    if (data.kind === 'editNode') update('editNode');
+  }, [kinds, data.kind, update]);
+  return <Panel kind={data.kind} ports />;
+}
+const nodeTypes = { studio: DesktopNode };
+function wire(
+  source: string,
+  sourceHandle: string,
+  target: string,
+  targetHandle: string,
+  stroke: string
+): Edge {
+  return {
+    id: source + '-' + target,
+    source,
+    sourceHandle,
+    target,
+    targetHandle,
+    style: { stroke, strokeWidth: 2 },
+  };
+}
+const fixed = [
+  wire('identityNode', 'baseOut', 'editNode', 'baseIn', '#cb714a'),
+  wire('editNode', 'editOut', 'previewNode', 'resultIn', '#6e75af'),
+];
+const guide = wire('refNode', 'refOut', 'editNode', 'refIn', '#418a7c');
+
 export function FlowBoard({ reset, ...board }: Board & { reset: number }) {
   const stacked = useSyncExternalStore(subscribe, () => compact.matches);
+  const classes = (board.linked ? ' linked' : '') + (board.adapters.length ? ' withAdapters' : '');
   return (
     <FlowContext.Provider value={board}>
       {stacked ? (
-        <div id="board" className={'lookGrid' + (board.linked ? ' linked' : '')}>
-          {ids.map((kind) => (
-            <Panel kind={kind} key={kind} ports={false} />
+        <div id="board" className={'lookGrid' + classes}>
+          <Panel kind="identityNode" ports={false} />
+          <Panel kind="refNode" ports={false} />
+          {board.adapters.map((node) => (
+            <Panel kind={node.kind} key={node.kind} ports={false} />
           ))}
+          <Panel kind="editNode" ports={false} />
+          <Panel kind="previewNode" ports={false} />
         </div>
       ) : (
-        <DesktopGraph reset={reset} />
+        <DesktopGraph reset={reset} classes={classes} />
       )}
     </FlowContext.Provider>
   );
 }
 
-function DesktopGraph({ reset }: { reset: number }) {
-  const { linked, setLinked } = useContext(FlowContext)!;
+function DesktopGraph({ reset, classes }: { reset: number; classes: string }) {
+  const { linked, setLinked, adapters } = useContext(FlowContext)!;
   const target = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const [sizes, measure] = useState<Partial<Record<Key, { width: number; height: number }>>>({});
-  const [moved, move] = useState<Record<string, XYPosition>>({});
+  const [sizes, measure] = useState<NodeSizes>({});
+  const [moved, move] = useState<Positions>({});
+  const pending = useRef<NodeSizes>({});
+  const frame = useRef(0);
+  // React Flow measures children in a ResizeObserver. Commit the parent size
+  // before the next observer delivery, even if several nodes changed at once.
+  function scheduleLayout() {
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      const updates = pending.current;
+      pending.current = {};
+      const keys = Object.keys(updates) as NodeKey[];
+      const nextWidth = target.current?.clientWidth ?? 0;
+      flushSync(() => {
+        setWidth(nextWidth);
+        if (keys.length)
+          measure((previous) => {
+            const changed = keys.some(
+              (id) =>
+                previous[id]?.width !== updates[id]?.width ||
+                previous[id]?.height !== updates[id]?.height
+            );
+            return changed ? { ...previous, ...updates } : previous;
+          });
+      });
+    });
+  }
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(() => setWidth(target.current?.clientWidth ?? 0));
+    const observer = new ResizeObserver(scheduleLayout);
     observer.observe(target.current!);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    };
   }, []);
+  const order = adapters.map((node) => node.kind).join(',');
   useLayoutEffect(() => {
     move({});
-  }, [reset, width]);
-  const heights = {
-    identityNode: sizes.identityNode?.height ?? 260,
-    refNode: sizes.refNode?.height ?? 180,
-    editNode: sizes.editNode?.height ?? 600,
-    previewNode: sizes.previewNode?.height ?? 440,
-  };
-  const pair = heights.identityNode + 22 + heights.refNode;
-  const height = Math.max(heights.editNode, heights.previewNode, pair) + 38;
-  // Preserve React Flow's measured dimensions so it never hides a focused input
-  // while reconciling a controlled node after a field edit or a resize.
-  const nodes = useMemo(() => {
-    const pad = width < 1050 ? 18 : 26;
-    const gap = width < 1050 ? 35 : Math.min(76, width * 0.055);
-    const available = Math.max(510, width - 2 * (gap + pad));
-    const left = available * (width < 1050 ? 0.25 : 0.257);
-    const center = available * (width < 1050 ? 0.402 : 0.358);
-    const right = available - left - center;
-    const layout: Record<Key, [number, number, number]> = {
-      identityNode: [pad, (height - pair) / 2, left],
-      refNode: [pad, (height - pair) / 2 + heights.identityNode + 22, left],
-      editNode: [pad + left + gap, (height - heights.editNode) / 2, center],
-      previewNode: [pad + left + gap * 2 + center, (height - heights.previewNode) / 2, right],
-    };
-    return ids.map<StudioNode>((kind) => {
-      const [x, y, w] = layout[kind];
-      const pos = moved[kind] ?? { x, y };
-      return {
-        id: kind,
-        data: { kind },
-        type: 'studio',
-        dragHandle: '.nodeHead',
-        style: { width: w },
-        measured: sizes[kind],
-        position: {
-          x: Math.max(8, Math.min(pos.x, width - w - 8)),
-          y: Math.max(8, Math.min(pos.y, height - heights[kind] - 8)),
-        },
-      };
-    });
-  }, [width, sizes, moved]);
+  }, [reset, width, order]);
+  const { nodes, height } = useMemo(
+    () => layoutNodes(width, order ? (order.split(',') as AdapterKind[]) : [], sizes, moved),
+    [width, sizes, moved, order]
+  );
+  const edges = [
+    ...fixed,
+    ...(linked ? [guide] : []),
+    ...adapters
+      .filter((a) => a.enabled)
+      .map(({ kind }) => wire(kind, kind + 'Out', 'editNode', kind + 'In', '#996134')),
+  ];
   const change: OnNodesChange<StudioNode> = (updates) => {
     for (const update of updates) {
       if (update.type === 'position' && update.position) {
@@ -219,31 +261,36 @@ function DesktopGraph({ reset }: { reset: number }) {
         move((prev) => ({ ...prev, [update.id]: pos }));
       }
       if (update.type === 'dimensions' && update.dimensions) {
-        const size = update.dimensions;
-        const id = update.id as Key;
-        measure((prev) =>
-          prev[id]?.height === size.height && prev[id]?.width === size.width
-            ? prev
-            : { ...prev, [id]: size }
-        );
+        pending.current[update.id as NodeKey] = update.dimensions;
+        scheduleLayout();
       }
     }
   };
   return (
-    <div
-      id="board"
-      ref={target}
-      className={'flow-board' + (linked ? ' linked' : '')}
-      style={{ height: height + 2 }}
-    >
+    <div id="board" ref={target} className={'flow-board' + classes} style={{ height: height + 2 }}>
       {width > 0 && (
         <ReactFlow<StudioNode>
           nodes={nodes}
-          edges={linked ? connections : fixed}
+          edges={edges}
           nodeTypes={nodeTypes}
           onNodesChange={change}
-          onConnect={() => setLinked(true)}
-          isValidConnection={(c) => c.sourceHandle === 'refOut' && c.targetHandle === 'refIn'}
+          onConnect={(c) => {
+            if (c.sourceHandle === 'refOut') setLinked(true);
+            else {
+              const node = adapters.find((n) => n.kind === c.source);
+              if (node) patchAdapter(node.kind, { enabled: true });
+            }
+          }}
+          isValidConnection={(c) =>
+            c.target === 'editNode' &&
+            ((c.sourceHandle === 'refOut' && c.targetHandle === 'refIn') ||
+              adapters.some(
+                (n) =>
+                  n.kind === c.source &&
+                  c.sourceHandle === n.kind + 'Out' &&
+                  c.targetHandle === n.kind + 'In'
+              ))
+          }
           connectionLineStyle={{ stroke: '#418a7c', strokeDasharray: '6 4', strokeWidth: 2 }}
           deleteKeyCode={null}
           panOnDrag={false}

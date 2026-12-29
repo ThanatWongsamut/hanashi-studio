@@ -94,7 +94,7 @@ export const sections: Section[] = [
     id: 2,
     title: 'Appearance',
     ids: [9, 10, 38, 39],
-    tip: 'Upload one guide per feature. Use one photo and describe the other changes in the workflow.',
+    tip: 'Upload guides for clothing, hair, accessories or makeup. Use Add node in Workflow to combine them.',
     guide: true,
     extra: true,
   },

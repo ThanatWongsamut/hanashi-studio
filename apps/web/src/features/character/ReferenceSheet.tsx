@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Download, LayoutGrid, Plus, Upload, X } from 'lucide-react';
-import { guideFor, requestFor, sectionFor, sections, views } from '@hanashi/domain';
-import { messageOf } from '@hanashi/contracts';
+import {
+  adapters,
+  adapterTitle,
+  guideFor,
+  requestFor,
+  sectionFor,
+  sections,
+  views,
+} from '@hanashi/domain';
+import { messageOf, type AdapterKind } from '@hanashi/contracts';
+import { attachAdapterImage, currentAdapters } from './adapter-state.ts';
 import { Icon, Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { runJob } from '../../lib/feedback.ts';
@@ -17,6 +26,7 @@ type Props = {
   name: string;
   base: HTMLImageElement;
   initial: number;
+  target?: AdapterKind;
   onClose: () => void;
   onUse: (field: string) => void;
 };
@@ -51,6 +61,7 @@ export function ReferenceSheet(props: Props) {
 function SheetEditor({
   initialSheet,
   initial,
+  target,
   base,
   name,
   onClose,
@@ -58,6 +69,8 @@ function SheetEditor({
 }: Props & { initialSheet: Sheet }) {
   const [sheet, setSheet] = useState(initialSheet);
   const [active, setActive] = useState(initial);
+  const nodes = usePortrait(currentAdapters);
+  const destination = target ?? nodes.find((node) => adapters[node.kind].slot === active)?.kind;
   const [proposal, setProposal] = useState('');
   const [status, report] = useState('');
   const [busy, setBusy] = useState(false);
@@ -94,7 +107,10 @@ function SheetEditor({
   async function use() {
     if (proposal) return save(proposal);
     if (!current) return;
-    if (active === 15) {
+    if (destination) {
+      attachAdapterImage(destination, current);
+      onUse(destination);
+    } else if (active === 15) {
       usePortrait.setState({ master: await load(current) });
       onUse('framing');
     } else {
@@ -279,7 +295,11 @@ function SheetEditor({
               'Save this view'
             ) : (
               <>
-                {active === 15 ? 'Use as look base' : 'Use in look'}
+                {destination
+                  ? 'Use for ' + adapterTitle(destination)
+                  : active === 15
+                    ? 'Use as look base'
+                    : 'Use in look'}
                 <Icon as={ArrowRight} />
               </>
             )}

@@ -10,7 +10,7 @@ That is the experience to aim for. The camera is where **one familiar listener**
 
 **Production split** — Keep portrait controls in the browser. Use MiniMax H3 Image on the RTX 3090 for generated outfit and scene changes. Codex CLI uses the local ChatGPT connection for script inference. Later stages will produce speech, captions, upscaling and final edits locally. Reserve Colab exclusively for motion and lip-sync video.
 
-**Current scope** — Character upload, 32-view reference generation, individual replacement, styling, preview, script generation and the script library are implemented. The MiniMax connector needs a working ComfyUI API workflow on the GPU machine. Voice generation, motion clips, mastering and their benchmarks remain planned work.
+**Current scope** — Character upload, 32-view reference generation, individual replacement, reusable styling nodes, preview, script generation and the script library are implemented. The MiniMax connector needs a working ComfyUI API workflow on the GPU machine. Voice generation, motion clips, mastering and their benchmarks remain planned work.
 
 ## 1. Creative direction
 
@@ -78,11 +78,17 @@ Start from one clear photo of the adult host. Use a front-facing, waist-up shot 
 
 Full-body front, side and back are optional. Appearance holds clothing, hairstyle, accessories and makeup. Environment holds background, season and lighting. These optional inputs sit outside the batch. [Yui’s sample overview](../examples/yui/yui-reference.png) illustrates a partial library. [The complete prompt list](../examples/yui/reference-prompts.json) contains one entry per core slot.
 
-**Example for a summer episode** — Select **Neutral master → Use as look base**. In Reference, open **Appearance → Clothing**, upload an indigo yukata and choose **Use in look**. Select waist-up framing, a gentle smile and hands on the table. Describe a low bun, a bench by a festival food stall and warm lantern light. Render the combined look once. Compare the face with the original, check that her hands look natural and that her mouth is clear. Use a hand hiding a laugh for a silent reaction only.
+### Reusable styling nodes
+
+Use [Workflow → Add node](guide.md#reusable-styling-nodes) to control clothing, hairstyle, background, accessories, makeup, season and lighting independently. Each node takes **Text**, **Image** or **Text + image**. The original and neutral master stay separate from these changes. Presets live in this browser. Save important source images separately.
+
+**Example for a summer episode** — Choose **Neutral master → Use as look base**. Add **Clothing → Text + image**. Upload a yukata photo and enter “Keep the pattern. Use indigo cotton.” Save the preset as “Summer festival”. Add **Hairstyle → Text** for a low bun and **Lighting → Text** for warm lantern light. Choose a waist-up framing, gentle smile and hands on the table. A text description of the food stall keeps this at one paired render. A second photo on **Background** adds another pass.
+
+Use the preview to check her face, hands and unobstructed mouth before applying the look. A second pass can move details from the first. Try describing more of the scene in text if you see identity drift. A pose that hides a laugh behind her hand is suitable for a silent reaction.
 
 ### What goes into video generation
 
-The selected original or neutral master supplies identity. A single additional photo can guide a specific feature. Other controls add text to the edit prompt. The sheet is for selecting and comparing references. Send **one approved, styled episode still** to Wan for matching silent motion. Feed that motion and the episode speech into InfiniteTalk. Keep all 32 reference images local. Reuse motion only when the framing, clothes, setting and lighting still match. A changed library tile leaves past episode files untouched.
+The selected original or neutral master supplies identity. Each paired render takes one extra photo for a specific feature. The first pass incorporates the text-only changes. Later passes use the preceding result. Check the ordered plan before committing GPU time. The sheet is for selecting and comparing references. Send **one approved, styled episode still** to Wan for matching silent motion. Feed that motion and the episode speech into InfiniteTalk. Keep all 32 reference images local. Reuse motion only when the framing, clothes, setting and lighting still match. A changed library tile leaves past episode files untouched.
 
 ### Photorealistic portraits with MiniMax H3 Image
 
@@ -249,7 +255,7 @@ The [pilot JSON](../examples/cream-buns/episode.json) contains four consecutive 
 3. Use **Pause** to finish the current view and **Resume** to continue, including after restarting the studio. Hanashi checks ComfyUI history for a saved queue ID. If a submission was interrupted before confirmation, check the GPU queue before choosing **Retry failed**. **Cancel** stops new submissions. **Missing only** fills remaining slots. A render already queued on the GPU may still finish. **All 32 · replace existing** includes manually uploaded core views. Back up important files before a full rebuild. Missing-only recovery skips any occupied slots.
 4. Check each result for matching eyes, jaw, hairline and age. Check elbows, finger counts, hand positions and cup handles. Select **Regenerate** to preview one candidate, then **Save this view** or **Discard**. **Replace** accepts an external picture. **Restore previous** recovers the last populated version after replacement or removal. The counter measures populated slots, not visual approval.
 5. Save the overview PNG, prompt JSON and individual approved views in the host version folder. Browser storage can be cleared. Keep original-resolution ComfyUI outputs separately. If H3 is unavailable, use **Save prompts** or **Copy prompt** with the original and upload each finished photo.
-6. Pick **Neutral master → Use as look base** or keep the original. The [node editor](guide.md#edit-a-look-with-nodes) combines framing, angle, expression, pose and styling. **Use in look** on another tile connects it as picture 2. Use [the paired workflow](guide.md#add-a-second-picture-for-guided-edits) for this path. **Bypass** returns to one image. Re-select the master and guide after a reload.
+6. Pick **Neutral master → Use as look base** or keep the original. In the [node editor](guide.md#edit-a-look-with-nodes), combine framing, angle and expression with [saved styling nodes](guide.md#reusable-styling-nodes). **Reference** can carry a separate pose or expression. Use the [paired workflow](guide.md#add-a-second-picture-for-guided-edits) whenever a photo guide is connected. Bypassed nodes are excluded. Re-select the master and general reference after a reload.
 7. Choose **Render preview** or import an edited photo. Compare the result using **Show original**, apply **Use this look**, then use **Adjust** for crop and color. **Fit whole image** preserves a vertical composition. Download the episode still with the arrow on the main portrait. Codex receives the applied preview, and a successful script generation saves the same image as `look/approved.png`. Video generation remains a separate downstream step.
 
 #### Optional local MiniMax H3 Image setup on the RTX 3090

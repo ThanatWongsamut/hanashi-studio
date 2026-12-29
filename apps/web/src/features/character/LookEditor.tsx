@@ -1,13 +1,30 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, ImagePlus, RefreshCw, RotateCcw, Sparkles, Upload, WandSparkles, X } from 'lucide-react';
-import { lookInstructions, lookKeys, type Look } from '@hanashi/domain';
-import { messageOf } from '@hanashi/contracts';
+import {
+  Plus,
+  Bookmark,
+  Check,
+  ImagePlus,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+  Upload,
+  WandSparkles,
+  X,
+} from 'lucide-react';
+import { planLook, copyablePlan, selectedInputs, adapters, lookKeys, type Look } from '@hanashi/domain';
+import { messageOf, type LookAdapter, type AdapterKind } from '@hanashi/contracts';
 import { Icon, Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { runJob, notify } from '../../lib/feedback.ts';
+import { AdapterNode } from './AdapterNode.tsx';
+import { NodeLibrary, type LibraryView } from './NodeLibrary.tsx';
+import { ReferenceSheet } from './ReferenceSheet.tsx';
+import { currentAdapters, installAdapter } from './adapter-state.ts';
+import { useSettings } from '../story/settings.ts';
 import { FlowBoard } from './FlowBoard.tsx';
 import { LookFields } from './LookFields.tsx';
-import { asPNG, defaults, draw, imageFormats, load, readPortrait } from './images.ts';
+import { lookRequest } from './look-request.ts';
+import { defaults, draw, imageFormats, load, readPortrait } from './images.ts';
 import { usePortrait, setPortrait, type Portrait } from './portrait.ts';
 import { useRenderer } from './useRenderer.ts';
 
@@ -20,6 +37,13 @@ interface Props {
 export default function LookEditor({ selected, portrait, onClose, openSheet }: Props) {
   const { master, guide, linked, draft } = usePortrait();
   const connected = linked ? guide : undefined;
+  const nodes = usePortrait(currentAdapters);
+  const name = useSettings((s) => s.name);
+  const [library, setLibrary] = useState<LibraryView>();
+  const [picking, chooseFor] = useState<AdapterKind>();
+  const [expanded, expand] = useState<AdapterKind | undefined>(
+    () => nodes.find((n) => n.kind === selected)?.kind ?? nodes[0]?.kind
+  );
   const [highlight, focus] = useState(selected);
   const [error, report] = useState('');
   const [layout, reset] = useState(0);
@@ -30,17 +54,35 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
   const preview = useRef<HTMLCanvasElement>(null);
   const values = draft ?? portrait.look;
   const trimmed: Look = Object.fromEntries(lookKeys.map((key) => [key, values[key]?.trim() || '']));
-  const instructions = lookInstructions(trimmed, connected ?? null);
-  const renderer = useRenderer(!!connected);
+  const plan = planLook(trimmed, connected, nodes);
+  const instructions = copyablePlan(plan.passes);
+  const paired = !!connected || nodes.some((node) => node.enabled && node.mode !== 'text');
+  const renderer = useRenderer(paired);
+  const multiple = plan.passes.length > 1;
+  function focusAdapter(kind: AdapterKind) {
+    expand(kind);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        document.getElementById('adapter-' + kind)?.scrollIntoView({ block: 'nearest' })
+      )
+    );
+  }
+  function addNode(kind: AdapterKind, preset?: LookAdapter) {
+    installAdapter(kind, preset);
+    setLibrary(undefined);
+    focusAdapter(kind);
+  }
   const crop = { ...portrait.adjustments, fit: true, zoom: 100, x: 0, y: 0 };
   const help = {
-    ready: connected
-      ? 'Render sends the selected base portrait and this reference to ComfyUI.'
-      : 'MiniMax H3 connected. Render sends the selected base portrait and your changes to ComfyUI.',
-    missing: connected
+    ready: multiple
+      ? 'ComfyUI applies each image to the previous result. Check the face before applying.'
+      : paired
+        ? 'Render sends the selected base portrait and this reference to ComfyUI.'
+        : 'MiniMax H3 connected. Render sends the selected base portrait and your changes to ComfyUI.',
+    missing: paired
       ? 'Add the two-picture H3 workflow to render with a guide. You can also copy the prompt and import the result.'
       : 'MiniMax H3 needs a workflow. You can still copy the prompt and import an edited image.',
-    invalid: connected
+    invalid: paired
       ? 'Check the two-picture graph and the HANASHI_BASE and HANASHI_GUIDE titles.'
       : 'The H3 workflow needs a single reference image, a prompt and a Save Image output.',
     offline: 'ComfyUI is unreachable. Start it on your GPU computer and check the connection.',
@@ -49,7 +91,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
     propose(null);
     report('');
     compare(false);
-  }, [master, guide, linked, draft]);
+  }, [master, guide, linked, draft, nodes]);
 
   function choose() {
     const field: Record<string, number> = { background: 11, clothing: 9, hairstyle: 10 };
@@ -66,12 +108,8 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
     try {
       if (file) propose(await readPortrait(file));
       else {
-        const result = await runJob({
-          action: 'edit',
-          image: asPNG(master ?? portrait.base),
-          guide: connected?.src,
-          change: instructions,
-        });
+        if (plan.problem) throw Error(plan.problem);
+        const result = await runJob(await lookRequest(master ?? portrait.base, plan.passes));
         if (!result.preview) throw Error('No preview returned.');
         propose(await load(result.preview));
       }
@@ -93,8 +131,9 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
       source: candidate,
       adjustments: crop,
       look: trimmed,
+      adapters: nodes.map(selectedInputs),
     });
-    usePortrait.setState({ draft: undefined });
+    usePortrait.setState({ draft: undefined, adapterDraft: undefined });
     onClose();
     notify(saved ? 'Character look updated' : 'Preview updated for this session only.');
   }
@@ -102,11 +141,19 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
   const adjustments = comparing ? { ...defaults, fit: true } : candidate ? crop : portrait.adjustments;
   return (
     <Modal id="appearance" onDismiss={loading ? undefined : onClose} aria-labelledby="appearanceTitle">
-      <div className="row">
+      <div className="row workflowToolbar">
         <h2 id="appearanceTitle">
           <Icon as={WandSparkles} />
           Look workflow
         </h2>
+        <Button variant="small" id="addNode" onClick={() => setLibrary('add')} disabled={loading}>
+          <Icon as={Plus} />
+          Add node
+        </Button>
+        <Button variant="plain" id="showPresets" onClick={() => setLibrary('saved')} disabled={loading}>
+          <Icon as={Bookmark} />
+          Presets
+        </Button>
         <Button variant="plain" id="resetNodes" onClick={() => reset((n) => n + 1)}>
           <Icon as={RotateCcw} />
           Reset layout
@@ -116,6 +163,16 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
         </Button>
       </div>
       <FlowBoard
+        adapters={nodes}
+        renderAdapter={(node) => (
+          <AdapterNode
+            node={node}
+            expanded={expanded === node.kind}
+            onExpand={() => (expanded === node.kind ? expand(undefined) : focusAdapter(node.kind))}
+            onSheet={() => chooseFor(node.kind)}
+            onSave={() => setLibrary(node)}
+          />
+        )}
         reset={layout}
         linked={!!connected}
         setLinked={setLinked}
@@ -162,7 +219,9 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
                 {connected
                   ? 'Picture 2 · Connected'
                   : guide
-                    ? 'Bypassed · Base only'
+                    ? nodes.length
+                      ? 'Bypassed'
+                      : 'Bypassed · Base only'
                     : 'Optional · Choose a photo'}
               </small>
             </>
@@ -170,12 +229,16 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
           editNode: (
             <LookFields
               values={values}
+              adapters={nodes}
+              focusAdapter={focusAdapter}
               guide={connected}
               selected={highlight}
               highlight={focus}
               onError={report}
               update={(key, value) => usePortrait.setState({ draft: { ...values, [key]: value } })}
-              clear={() => usePortrait.setState({ draft: {}, guide: undefined, linked: false })}
+              clear={() =>
+                usePortrait.setState({ draft: {}, adapterDraft: [], guide: undefined, linked: false })
+              }
               prompt={instructions}
             />
           ),
@@ -195,6 +258,21 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
                   {comparing ? 'Back to preview' : 'Show original'}
                 </Button>
               </div>
+              {!!nodes.length && (
+                <div id="passPlan" role="status">
+                  {plan.problem ||
+                    (!plan.passes.length ? (
+                      'No connected edits'
+                    ) : (
+                      <>
+                        <strong>
+                          {plan.passes.length} {multiple ? 'render passes' : 'render pass'}
+                        </strong>
+                        <span>{plan.passes.map((p) => p.label).join(' → ')}</span>
+                      </>
+                    ))}
+                </div>
+              )}
               <p id="h3Help" aria-live="polite">
                 {renderer.checking ? 'Checking MiniMax H3…' : help[renderer.state ?? 'offline']}
               </p>
@@ -229,7 +307,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
         }}
       />
       <div id="boardHint">
-        Drag a node by its header. Connect or bypass the reference with the teal dots.
+        Drag a node by its header. Use the colored dots to connect or bypass a source.
       </div>
       <p id="editError" role="alert">
         {error}
@@ -269,10 +347,28 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
             onClick={() => render()}
           >
             <Icon as={Sparkles} />
-            Render preview
+            Render preview{multiple ? ' · ' + plan.passes.length + ' passes' : ''}
           </Button>
         )}
       </div>
+      {library && (
+        <NodeLibrary
+          view={library}
+          nodes={nodes}
+          onSelect={addNode}
+          onClose={() => setLibrary(undefined)}
+        />
+      )}
+      {picking && (
+        <ReferenceSheet
+          name={name.trim() || 'Character'}
+          base={portrait.base}
+          target={picking}
+          initial={adapters[picking].slot}
+          onUse={() => chooseFor(undefined)}
+          onClose={() => chooseFor(undefined)}
+        />
+      )}
     </Modal>
   );
 }

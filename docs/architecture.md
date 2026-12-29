@@ -22,10 +22,16 @@ One local Fastify process serves React and the API at `http://127.0.0.1:8765`. I
 
 ## How a request moves through the app
 
-1. **Prepare a look.** React owns temporary choices and Zustand holds the current portrait, settings and render progress. The four desktop nodes are movable. On a narrow screen the same controls stack vertically. Both paths produce the same prompt. One selected guide can supply a feature for a paired edit.
+1. **Prepare a look.** React owns temporary choices and Zustand holds the portrait, drafts and progress. React Flow renders movable sources on desktop. A narrow screen stacks the same controls vertically. Both layouts share the planner.
 2. **Submit.** The client sends a PNG data URL with validated settings. Fastify checks the request origin and payload. The API returns a job ID after its first checkpoint. The local queue permits one writer and one GPU operation at a time. A second request in a busy category is rejected. This keeps bulk renders from monopolizing the script writer.
 3. **Observe.** `watchJob` reads complete snapshots over server-sent events and falls back to HTTP status requests. TanStack Query holds server state. Individual preview bytes are fetched on completion. The UI only applies a candidate after **Use this look** or **Save this view**.
 4. **Save.** A script uses the applied canvas, independent of draft styling instructions. The Codex adapter validates the response and can request one correction. The episode store writes a temporary folder, renames it atomically and indexes the summary in SQLite. The reader opens automatically.
+
+### Styling nodes and presets
+
+[The adapter definitions](../packages/contracts/src/looks.ts) allow one node per feature. [Node state](../apps/web/src/features/character/adapter-state.ts) moves any matching text or general guide into the feature node. Presets live under `look-preset-v1:` keys in IndexedDB, separate from the applied portrait and its sheet. A name identifies a preset within its own category. [The library](../apps/web/src/features/character/NodeLibrary.tsx) updates, restores and deletes these records.
+
+[The planner](../packages/domain/src/adapters.ts) emits one prompt for text-only changes or a list of paired edits. Inactive inputs never enter the plan. [The client](../apps/web/src/features/character/look-request.ts) keeps the original edit body for one pass. Additional guide and prompt pairs go in `extraPasses`. The server validates every image before the first render, reserves the GPU for the whole job and passes each decoded result to the next invocation. Only the last preview is saved. A cancellation or failure interrupts the sequence. Temporary images and uploads can remain in ComfyUI.
 
 ### Reference batches
 
@@ -69,6 +75,8 @@ Use [api and watchJob](../apps/web/src/lib/api.ts) in browser code. Requests mus
 ### Add a preset or guide
 
 Append a description to `fields.clothing` in [look-prompt.ts](../packages/domain/src/look-prompt.ts). The first value names the field. Remaining values become preset buttons. Test the composed instructions with and without a connected guide.
+
+To add a node category, update `adapterKinds`, the matching `LookKey`, the slot map in [adapters.ts](../packages/domain/src/adapters.ts), and the icon in [AdapterNode](../apps/web/src/features/character/AdapterNode.tsx). Review the `extraPasses` bound. Cover all input modes, bypass, persistence and the mobile layout in [planner tests](../tests/adapters.test.ts) and [browser tests](../tests/e2e/adapters.spec.ts).
 
 For a new guide allocate an unused ID in [references.ts](../packages/domain/src/references.ts). Add the ID to the appropriate optional section and define the instruction for picture 2. Preserve existing IDs and the 32 core entries. Run `pnpm examples` and review the output.
 

@@ -1,22 +1,26 @@
 import { create } from 'zustand';
 import type { Guide, Look } from '@hanashi/domain';
+import { adapterListSchema, type LookAdapter } from '@hanashi/contracts';
 import { defaults, load, readPortrait, type Adjustments } from './images.ts';
 import { getStored, putStored } from './storage.ts';
 import { notify, report } from '../../lib/feedback.ts';
 
 export interface Portrait {
+  adapters?: LookAdapter[];
   base: HTMLImageElement;
   source: HTMLImageElement;
   adjustments: Adjustments;
   look: Look;
 }
 interface SavedPortrait {
+  adapters?: LookAdapter[];
   base: string;
   source: string | null;
   adjustments: Adjustments;
   look: Look;
 }
 interface PortraitState {
+  adapterDraft?: LookAdapter[];
   portrait?: Portrait;
   master?: HTMLImageElement;
   guide?: Guide;
@@ -42,6 +46,7 @@ export async function restorePortrait() {
           source,
           adjustments: saved?.adjustments ?? { ...defaults },
           look: saved?.look ?? {},
+          adapters: adapterListSchema.catch([]).parse(saved?.adapters),
         },
       });
   } catch (e) {
@@ -50,9 +55,12 @@ export async function restorePortrait() {
 }
 export async function setPortrait(portrait: Portrait, resetLook = false) {
   revision++;
+  if (resetLook) portrait = { ...portrait, adapters: [] };
   usePortrait.setState({
     portrait,
-    ...(resetLook ? { master: undefined, guide: undefined, linked: false, draft: undefined } : {}),
+    ...(resetLook
+      ? { master: undefined, guide: undefined, linked: false, draft: undefined, adapterDraft: undefined }
+      : {}),
   });
   const { base, source, adjustments, look } = portrait;
   try {
@@ -61,6 +69,7 @@ export async function setPortrait(portrait: Portrait, resetLook = false) {
       source: source === base ? null : source.src,
       adjustments,
       look,
+      adapters: portrait.adapters,
     });
     return true;
   } catch {
