@@ -2,7 +2,7 @@
 
 Create a Japanese story that sounds like one familiar person telling you about her day. Start with a portrait, choose the look for this episode, then give her a story idea or select **Surprise me**. Each line includes Japanese with N5 or N4 kanji, kana, romaji and a Thai translation.
 
-[Studio guide](docs/guide.md) · [Architecture and extensions](docs/architecture.md) · [Series handover](docs/handover.md) · [Agent guide](AGENTS.md)
+[Project status and next steps](docs/project-handover.md) · [Studio guide](docs/guide.md) · [Architecture and extensions](docs/architecture.md) · [Series handover](docs/handover.md) · [Agent guide](AGENTS.md)
 
 ## Quick start
 

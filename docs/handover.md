@@ -2,6 +2,8 @@
 
 **Series handover and implementation plan · One recurring woman · N5–N4 kanji · Thai reading support**
 
+For completed features, open tasks and the latest checks, start with the [project handover](project-handover.md).
+
 She has just sat down across from you. Something happened on her way home and she has been looking forward to telling you about it. She knows which bread you like. She remembers the last time you went there together. Halfway through, you can tell from her face that she has left something out.
 
 That is the experience to aim for. The camera is where **one familiar listener** sits. Keep her on screen when the story gets interesting.
