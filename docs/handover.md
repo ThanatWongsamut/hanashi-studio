@@ -10,9 +10,9 @@ That is the experience to aim for. The camera is where **one familiar listener**
 
 **Start here** — Use [the pnpm setup](../README.md#quick-start), run `pnpm dev` and open [Hanashi Studio](http://127.0.0.1:8765). Choose a reference image, adjust the preview and select **My idea** or **Surprise me**. Generate the Japanese and Thai script in one action. The studio automatically validates and saves the result. No script approval is required. See [setup and privacy](guide.md).
 
-**Production split** — Keep portrait controls in the browser. Use MiniMax H3 Image on the RTX 3090 for generated outfit and scene changes. Codex CLI uses the local ChatGPT connection for script inference. Later stages will produce speech, captions, upscaling and final edits locally. Reserve Colab exclusively for motion and lip-sync video.
+**Production split** — Keep portrait controls in the browser. Use MiniMax H3 Image on the RTX 3090 for generated outfit and scene changes. Codex CLI uses the local ChatGPT connection for script inference. [Episode 001](project-handover.md#episode-001) also used the RTX 3090 for local speech, talking video and upscaling. The Colab route below is an alternative production plan.
 
-**Current scope** — Character upload, 32-view reference generation, individual replacement, reusable styling nodes, preview, script generation and the script library are implemented. The MiniMax connector needs a working ComfyUI API workflow on the GPU machine. Voice generation, motion clips, mastering and their benchmarks remain planned work.
+**Current scope** — The studio covers character upload, 32-view reference generation, individual replacement, reusable styling nodes, preview, script generation and the script library. The MiniMax connector needs a working ComfyUI API workflow on the GPU machine. [Voice auditions](guide.md#optional-local-voice-auditions) and [timed subtitles](guide.md#optional-local-subtitles) are available as separate commands. Motion, mixing and delivery still need integration.
 
 ## 1. Creative direction
 
@@ -320,7 +320,8 @@ Render a still-image preview with a clean picture and selectable caption files. 
 
 | Viewing option | What the listener sees |
 |---|---|
-| Default | A single understated Japanese line using the approved N5–N4 spellings |
+| Yui’s vertical default | [V3](guide.md#optional-local-subtitles) centers Japanese above steady Thai. The spoken group turns pink and the matching romaji turns light pink. |
+| Japanese only | A single understated Japanese line using the approved N5–N4 spellings |
 | Reading support | Japanese, kana reading and natural Thai |
 | Beginner | Japanese, kana, romaji once and Thai, available separately |
 | Caption-free | Clean picture with all text hidden |

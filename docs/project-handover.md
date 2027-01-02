@@ -1,54 +1,44 @@
 # Hanashi Studio · Project handover
 
-**31 December 2026** · `main` · Application revision [`82551cd`](https://github.com/ThanatWongsamut/hanashi-studio/commit/82551cd6f33a98a7eda8dadc97be69bf09ab40d2)
+**2 January 2027** · [Studio guide](guide.md) · [Architecture](architecture.md) · [Series plan](handover.md)
 
-**Hanashi can save a Japanese script with its matching portrait.** The same woman tells one listener about her day, with N5 or N4 kanji and Thai reading support. The next milestone is a [30-second cream bun story](../examples/cream-buns/brief.md) using a real RTX 3090 render and a live Codex script.
+## Episode 001
 
-**Current blocker** — Both MiniMax H3 Image workflows are missing from the default local library. You can still upload a portrait, edit the reference sheet, save presets and generate a script.
+**The first accepted pilot is one minute long.** Yui tells the cream bun story in 18 N5 lines. The memory of sharing a bun sets up her confession. The clerk welcomes her back, and she ends by asking for a bite. The one-minute edit keeps the recorded pace and leaves a moment for her reaction. The shorter test and the two-minute cut remain separate.
 
-## Completed
-
-| Area | What works |
+| Decision | What to carry forward |
 | --- | --- |
-| [Character library](guide.md#build-a-character-reference-sheet) | All 32 views start from the same original. Regenerate, replace or restore a single view independently. Pause, resume or retry a batch. Full-body and styling guides stay outside the batch. |
-| [Look editor](guide.md#reusable-styling-nodes) | Clothing, hairstyle, background, accessories, makeup, season and lighting each accept text, an image or both. Save presets, bypass nodes and compare the final preview on desktop or phone. |
-| [Story and library](guide.md#create-an-episode) | Use a Thai, Japanese or English brief, or choose **Surprise me**. Hanashi validates the Codex script, requests one correction if needed and saves valid results automatically. Reopen a story with kana, romaji and Thai or download its JSON. |
-| [Application](architecture.md#where-to-make-a-change) | The pnpm migration is complete. The React and Vite frontend shares TypeScript contracts with the Fastify API. Drizzle and SQLite track episodes and jobs. Earlier episodes, settings and reference sheets remain readable. |
+| Identity | Start the 32 core views from the same V1.1 waist-up original. Keep the neutral master separate. Check the loose front strand and the shoulder crop before continuing. |
+| Episode look | Use the B3 kitchen portrait as the reference for this story. Keep the informal phone-camera framing, soft daylight and subtle movement in the towel. |
+| Delivery | Keep the B2 synthetic voice, natural pauses and a separate room track. Compare a short passage before recording a new story. |
+| Motion | Keep the Take 04 gesture. Continue each shot from the preceding pose and review the hands, hair, face and window across every join. |
+| Captions | Use [V3](guide.md#optional-local-subtitles). Highlight the spoken Japanese group in pink and its romaji in lighter pink. Keep the Thai translation white. Offer hiragana and a version without readings. |
 
-## In progress · Live pilot validation
+### What ran locally
 
-The ComfyUI connector is implemented. **Test one image before running a full batch.** The script check can proceed independently with an imported portrait.
+The pilot used MiniMax H3 Image on an RTX 3090. Voice auditions compared Qwen3-TTS, VoxCPM2 and Fish S2-Pro. The selected voice used Qwen3-TTS Base. The final edit kept four passages from the longer recording. All three joins fell in pauses. Seven interpolated frames bridged the first pause. Six InfiniteTalk continuations carried the performance through the last 17 seconds with no camera cuts. The portrait video was upscaled for delivery.
 
-1. [ ] **Single image.** Follow the [RTX 3090 setup](guide.md#optional-minimax-h3-reference-editing-on-the-rtx-3090). Export `workflows/h3-studio-api.json`. Generate one neutral master, compare it with the original and record render time and peak VRAM.
-2. [ ] **Guided edit.** Export [the paired graph](guide.md#add-a-second-picture-for-guided-edits) to `workflows/h3-studio-pair-api.json`. In **Workflow → Add node → Clothing → Text + image**, attach a cardigan photo and request pale blue cotton. Add a background photo. Each photo takes one pass. Check that her face and outfit survive the second pass before selecting **Use this look**.
-3. [ ] **Live script.** Choose **My idea**, enter the bakery brief, select N5 and 30 seconds, then **Generate script**. Reopen it from **Scripts**. Check the portrait, natural conversational tone, readings and Thai translation. The [kanji lists](../packages/domain/src/kanji.ts) are starter teaching lists.
+- **Picture and sound** · 1,500 frames at 25 fps, 1080 × 1920, 60 seconds. The 48 kHz mix measured −16 LUFS. The lip-sync estimate was zero frames overall and one frame off in the closing passage.
+- **Reading support** · 36 Japanese cues, 29 Thai cues and 86 timed spoken groups. The offline player completed a full pass with all 86 matching romaji highlights. Controls and reloads were checked in ten desktop and emulated mobile layouts.
+- **Private deliverables** · The viewing pack contains the offline player, three shareable MP4 variants, the listening track, a three-page transcript and caption files. A clean master and a five-track MKV are separate exports.
 
-**Pilot checkpoint** — Check for `episode.json`, `studio.json` and `look/approved.png` under `episodes/ep-…/`. The duration is an estimate until speech is recorded.
+These results describe a local production run. The [public brief](../examples/cream-buns/brief.md) and [four sample lines](../examples/cream-buns/episode.json) are examples for development. Keep personal references, voice samples, recorded episodes, local graphs, exports, credentials and weights in the private library.
 
-## Planned
+## What a checkout supports
 
-- **Local audio and captions** — Choose a consistent Japanese voice, produce dry speech and a separate mix, align captions by line ID and review a short still-image preview. The current media worker only checks a PNG.
-- **Colab video only** — Generate [roughly 15 seconds of silent motion](handover.md#what-the-15-second-studio-loop-does) with Wan 2.2 for each new look. Reuse matching motion with fresh speech in InfiniteTalk V2V. Verify lip-sync, identity, clip joins and cost before scaling.
-- **Local delivery** — Assemble, upscale, caption and encode the pilot. See the [production plan](handover.md#4-step-by-step-implementation) for the remaining steps and acceptance checks.
+| Area | Available now |
+| --- | --- |
+| [Character and look](guide.md#build-a-character-reference-sheet) | Start with the bundled Yui, an [optional library portrait](guide.md#choose-a-starting-portrait-for-this-library) or an upload. Replace one view, resume a batch or apply a styled preview. Each installation supplies its own [ComfyUI graphs](guide.md#optional-minimax-h3-reference-editing-on-the-rtx-3090). |
+| [Story](guide.md#create-an-episode) | Use a brief or **Surprise me**. The studio validates N5 or N4 text, readings, romaji and Thai, then saves the script and exact applied portrait. |
+| [Voice](guide.md#optional-local-voice-auditions) | A standalone worker auditions selected lines with local models and a synthetic reference. |
+| [Captions](guide.md#optional-local-subtitles) | A standalone worker checks timing, reading groups and layout, then optionally writes a new captioned MP4 from a clean video. |
+
+## Next milestone
+
+Make a second one-minute story reproducible from a saved episode. Start with a short voice sample and a timed caption preview. Use the [job extension points](architecture.md#add-a-job-type) for a cancellable voice job with a saved reference choice and per-passage checkpoints. Keep recording approval separate from script saving. Alignment, mixing, motion generation, mastering and packaging still require work outside the app.
 
 ## Resume work
 
-Use pnpm 10.20.0 from the repository root. The workspace installs Node 24.
+Run the [quick start](../README.md#quick-start) with pnpm 10.20.0 and the pinned Node 24 runtime. Open [Hanashi Studio](http://127.0.0.1:8765) in the same profile and at the same address to recover browser data. Review [storage and recovery](guide.md#storage-and-recovery) before moving a library.
 
-```sh
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-Open [Hanashi Studio](http://127.0.0.1:8765) in the same browser profile and at the same address to recover local presets and sheets. Use Yui for a quick check. Her sample starts with 10 of 32 views. Keep `episodes/`, `data/` and `workflows/` private. See [storage and recovery](guide.md#storage-and-recovery) before moving the library.
-
-### Verified on 31 December 2026
-
-| Check | Result |
-| --- | --- |
-| `pnpm check` and `pnpm build` | Type checks, local links, 38 automated tests and the production build passed. |
-| `pnpm test:e2e --trace off` | All 11 Chromium tests passed, including desktop, phone, reload and migration scenarios. |
-| `pnpm media:check` | The local media worker decoded Yui’s sample PNG. |
-| Provider status | Codex CLI reported `connected`. Both ComfyUI workflow checks returned `missing`. |
-
-The tests used simulated providers and temporary libraries. No live script or GPU render was requested during this check.
+Use `pnpm check`, `pnpm build` and `pnpm test:e2e` for application changes. The browser suite uses temporary libraries and simulated providers. Run the [optional worker tests](architecture.md#check-a-local-media-tool) separately. A green suite verifies the software and sample data. Check voice, framing, lip sync and the final question again on real renders.

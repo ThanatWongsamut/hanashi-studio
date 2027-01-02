@@ -36,7 +36,9 @@ Add separate nodes for **Hairstyle**, **Background**, **Accessories**, **Makeup*
 | Turn a brief or a random incident into a story | [Codex CLI signed in with ChatGPT](docs/guide.md#connect-codex) |
 | Read saved scripts, copy Japanese and download JSON | A saved episode |
 
-Try the [cream bun story](examples/cream-buns/brief.md) and see [four annotated lines](examples/cream-buns/episode.json). **Generate script** validates and saves the script and its exact portrait automatically. Speech, captions, motion and final video are [planned production stages](docs/handover.md#4-step-by-step-implementation).
+Try the [cream bun story](examples/cream-buns/brief.md) and see [four annotated lines](examples/cream-buns/episode.json). **Generate script** validates and saves the script and its exact portrait automatically.
+
+**Episode 001** reached a [one-minute vertical pilot](docs/project-handover.md#episode-001). The browser workflow ends at a saved script. Optional local tools can [audition a Japanese voice](docs/guide.md#optional-local-voice-auditions) and [render timed captions](docs/guide.md#optional-local-subtitles) with spoken Japanese and romaji highlighted together. Motion, editing and the offline player were produced separately. The recording, portraits, model files and finished episode stay in the private library.
 
 ## Where your work goes
 

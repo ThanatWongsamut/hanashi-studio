@@ -60,6 +60,7 @@ Use [api and watchJob](../apps/web/src/lib/api.ts) in browser code. Requests mus
 | Method and path | Purpose |
 | --- | --- |
 | `GET /api/status`, `POST /api/login` | Read CLI account state or begin sign-in |
+| `GET /api/default-portrait` | With `X-Studio: hanashi`, read the optional library PNG or receive HTTP 204. A previously saved portrait takes priority in the browser. |
 | `GET /api/renderer` | Check the single-image workflow. Add `?guide=1` for a pair |
 | `POST /api/jobs` | Start `script`, `edit`, `references` or a registered action. Returns HTTP 202 and an ID |
 | `GET /api/jobs/:id`, `DELETE /api/jobs/:id` | Read a snapshot or request cancellation |
@@ -100,6 +101,8 @@ Send `{ action: 'kanjiReport', episodeId }` to `POST /api/jobs`. Follow the retu
 ### Check a local media tool
 
 `pnpm media:check` runs the [provider adapter](../packages/providers/src/media.ts) against Yui. Pass an episode ID to inspect a saved frame. The adapter passes PNG bytes over stdin to an offline uv process. The Python worker probes metadata, decodes one frame with FFmpeg and reports JSON. A timeout bounds the process. Neither normal studio use nor offline unit tests require Python.
+
+The [voice audition](../workers/media/voice_sample.py) and [subtitle](../workers/media/subtitles.py) commands run separately from Fastify. They consume saved files and have no access to the browser's draft state. See the [local media instructions](guide.md#optional-local-voice-auditions) for inputs and dependencies. With the subtitle dependencies installed, run `python -m unittest discover -s workers/media` from the repository root. The tests use the public cream bun example and temporary files.
 
 ## Checking changes
 
