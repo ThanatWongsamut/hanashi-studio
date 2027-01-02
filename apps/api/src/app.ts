@@ -1,12 +1,13 @@
 import Fastify, { LogController } from 'fastify';
 import { ZodError } from 'zod';
-import { openDatabase } from '@hanashi/database';
+import { LibraryConflict, openDatabase } from '@hanashi/database';
 import type { Writer, Renderer } from '@hanashi/providers';
 import { createQueue } from './jobs/queue.ts';
 import type { RegisteredAction } from './jobs/actions.ts';
 import { createEpisodeStore, type EpisodeStore } from './storage/episodes.ts';
 import { createArtifacts } from './storage/artifacts.ts';
 import { jobRoutes } from './routes/jobs.ts';
+import { libraryRoutes } from './routes/library.ts';
 import { studioRoutes } from './routes/studio.ts';
 import { webRoutes } from './routes/web.ts';
 
@@ -52,6 +53,7 @@ export async function createStudio(options: StudioOptions) {
   app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'Not found.' }));
   app.setErrorHandler((error, _req, reply) => {
     const err = error as Error & { code?: string; statusCode?: number };
+    if (error instanceof LibraryConflict) return reply.code(409).send({ error: error.message });
     if (error instanceof ZodError)
       return reply
         .code(400)
@@ -78,6 +80,7 @@ export async function createStudio(options: StudioOptions) {
     await episodes.reindex();
     await queue.recover();
     studioRoutes(app, deps);
+    libraryRoutes(app, db.library);
     jobRoutes(app, queue, db, files);
     await webRoutes(app, !!options.dev, options.dist);
     app.addHook('onClose', async () => {

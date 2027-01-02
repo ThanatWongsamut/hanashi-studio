@@ -31,6 +31,7 @@ const shortcuts = [
 
 export function CharacterPanel({ preview }: { preview: RefObject<HTMLCanvasElement | null> }) {
   const portrait = usePortrait((s) => s.portrait);
+  const draftIdentity = usePortrait((s) => s.draftIdentity);
   const name = useSettings((s) => s.name);
   const file = useRef<HTMLInputElement>(null);
   const [dragging, setDrag] = useState(false);
@@ -177,8 +178,8 @@ export function CharacterPanel({ preview }: { preview: RefObject<HTMLCanvasEleme
       {portrait && slot !== null && (
         <ReferenceSheet
           initial={slot}
-          base={portrait.base}
-          name={name.trim() || 'Character'}
+          base={appearance && draftIdentity ? draftIdentity.original : portrait.base}
+          name={(appearance && draftIdentity ? draftIdentity.character : name).trim() || 'Character'}
           onClose={() => openSheet(null)}
           onUse={(field) => {
             openSheet(null);

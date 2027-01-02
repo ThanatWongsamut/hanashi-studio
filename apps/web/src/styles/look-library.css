@@ -1,0 +1,226 @@
+#nodeLibrary .switch button {
+  flex: 1;
+  width: auto;
+  padding: 6px;
+}
+.libraryFilters,
+.libraryActions,
+.renameItem,
+.legacyPresets > div {
+  display: flex;
+  align-items: center;
+}
+.libraryFilters {
+  margin-top: 16px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.libraryFilters label {
+  position: relative;
+  flex: 2 1 210px;
+}
+.libraryFilters label i {
+  color: var(--soft);
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  pointer-events: none;
+}
+.libraryFilters input {
+  padding-left: 38px;
+  margin: 0;
+}
+.libraryFilters input,
+.libraryFilters select,
+.renameItem input {
+  height: 42px;
+  font-size: 14px;
+}
+.libraryFilters select {
+  flex: 1 1 140px;
+  padding-right: 10px;
+  appearance: auto;
+}
+#nodeLibrary .itemKind {
+  font-weight: 600;
+  color: #845820;
+}
+#nodeLibrary .loadLook .itemKind {
+  color: #236b60;
+}
+#nodeLibrary .savedNodes strong {
+  font-size: 16px;
+  margin: 1px 0;
+}
+#nodeLibrary .itemDetail {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #645f57;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.savedNodes .loadPreset > i:first-child {
+  flex-basis: 64px;
+  height: 68px;
+}
+.savedNodes [data-kind='background'] .loadPreset > i:first-child {
+  color: #246b60;
+  background: #e1eee9;
+}
+#nodeLibrary .savedNodes [data-kind='look'] {
+  background: #fafbf8;
+  border-color: #dbe5df;
+}
+#nodeLibrary .savedNodes [data-kind='look']:hover {
+  border-color: #8cb9aa;
+}
+.libraryActions,
+.legacyPresets > div > button:last-child,
+.savedNodes :is(.loadPreset, .loadLook) > i:last-child {
+  color: var(--soft);
+}
+.libraryActions button:hover {
+  background: #fff;
+}
+.libraryActions i svg {
+  width: 16px;
+  height: 16px;
+}
+.savedNodes .keepBase {
+  flex: 0 0 100%;
+  justify-content: flex-start;
+  color: #256d5e;
+  border-radius: 0;
+  border-top: 1px solid #e2e9e2;
+  gap: 7px;
+  padding: 10px 6px 4px;
+}
+.savedNodes .keepBase:hover {
+  color: var(--accent);
+}
+.renameItem {
+  width: 100%;
+  flex-wrap: wrap;
+  padding: 4px;
+  gap: 4px;
+}
+.renameItem input {
+  min-width: 0;
+  flex: 1;
+  border-radius: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+}
+.renameItem small {
+  flex-basis: 100%;
+}
+.legacyPresets {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.legacyPresets > div {
+  gap: 8px;
+  padding: 4px 0;
+}
+.legacyPresets .useLegacy {
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+#nodeLibrary .emptyLibrary {
+  padding: 26px 12px;
+  border: 1px dashed #d7d4ca;
+  border-radius: 12px;
+  margin-top: 16px;
+  text-align: center;
+}
+.emptyLibrary p {
+  margin: 4px auto 0;
+  max-width: 36ch;
+}
+#nodeLibrary .presetPreview > div {
+  min-width: 0;
+}
+#baseCaption {
+  overflow-wrap: anywhere;
+}
+#libraryNotice {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 8px 13px;
+  border-radius: 12px;
+  max-width: 95%;
+  width: max-content;
+  font-size: 13px;
+  color: white;
+  background: #235c51;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  box-shadow: 0 3px 12px #1e44382b;
+}
+.adapterFields {
+  container-type: inline-size;
+}
+@container (max-width: 240px) {
+  .adapterFoot button i,
+  .adapterPhoto .photoPicker > i:last-child:not(:first-child) {
+    display: none;
+  }
+  .adapterPhoto img {
+    width: 42px;
+    height: 48px;
+  }
+  .adapterPhoto .sheetPicker {
+    padding: 5px;
+    gap: 3px;
+  }
+}
+@media (max-width: 500px) {
+  #nodeLibrary .savedNodes img,
+  #nodeLibrary .savedNodes .loadPreset > i:first-child {
+    width: 46px;
+    flex-basis: 46px;
+    height: 58px;
+  }
+  #nodeLibrary .savedNodes strong {
+    font-size: 14px;
+  }
+  .savedNodes :is(.loadPreset, .loadLook) {
+    gap: 9px;
+  }
+  .savedNodes :is(.loadPreset, .loadLook) > i:last-child {
+    display: none;
+  }
+  .libraryActions {
+    flex-direction: column;
+  }
+  .legacyPresets > div {
+    flex-wrap: wrap;
+  }
+  .legacyPresets .useLegacy {
+    flex-basis: 100%;
+    padding-left: 0;
+  }
+  .libraryFilters {
+    gap: 6px;
+  }
+  .adapterFoot button {
+    gap: 3px;
+    padding: 6px 0;
+  }
+}
+@media (max-width: 360px) {
+  #appearance .workflowToolbar #saveLook i {
+    display: none;
+  }
+}

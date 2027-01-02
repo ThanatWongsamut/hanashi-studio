@@ -23,9 +23,11 @@ Open **[Hanashi Studio](http://127.0.0.1:8765)**. Select **Reference sheet** on 
 
 ## Build a reusable look
 
-Open **Workflow → Add node → Clothing**. Choose **Text**, **Image** or **Text + image**. Drop in a reference, add “Keep the neckline. Use soft blue cotton.” and select **Save preset**. Open **Presets** to reuse it with another portrait.
+Open **Workflow → Add node → Clothing**. Choose **Text**, **Image** or **Text + image**. Drop in a reference, add “Keep the neckline. Use soft blue cotton.” and select **Save asset**. Pick it again from **Browse** or **Workflow → Library → Assets** to change just the shirt.
 
 Add separate nodes for **Hairstyle**, **Background**, **Accessories**, **Makeup**, **Season** and **Lighting**. Select **Render preview** to combine the base portrait, connected photos and text in one native H3 render. The preview appears when the portrait is ready. Studio uses separate edits for older workflows. [See the four-node example](docs/guide.md#reusable-styling-nodes).
+
+**Save look** keeps the character, active references and settings together on this computer. Open **Library → Looks** to restore the draft, or select **Use with current base** to try the styling on a different portrait. Saving needs no renderer. [Learn how to manage the local library](docs/guide.md#local-assets-and-saved-looks).
 
 ## Make an episode
 
@@ -42,8 +44,8 @@ Try the [cream bun story](examples/cream-buns/brief.md) and see [four annotated 
 
 ## Where your work goes
 
-- **Browser** — The current character, individual references, saved node presets, undo history and story settings belong to this browser profile and address. Export important images before clearing site data.
-- **Local disk** — `episodes/` holds saved stories and portraits. `data/` holds a SQLite index, job state and temporary render files. A batch can finish with the tab closed while the server runs. Reopen the same sheet to import the results. See [storage and retention](docs/guide.md#storage-and-recovery).
+- **Browser** — The current character, individual references, older browser presets, undo history and story settings belong to this browser profile and address. Export important images before clearing site data.
+- **Local disk** — `episodes/` holds saved stories and portraits. `data/` holds reusable assets, saved looks, the script index, job state and temporary render files. A batch can finish with the tab closed while the server runs. Reopen the same sheet to import the results. See [storage and retention](docs/guide.md#storage-and-recovery).
 - **Connected services** — Script generation sends the applied preview and writing context to Codex. Look rendering sends the selected base, instructions and active photos to the configured image renderer. Compatibility mode uses each intermediate result for the next edit. Git ignores personal media, local workflows and runtime data.
 
 ## Develop

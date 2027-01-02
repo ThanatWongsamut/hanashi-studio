@@ -12,7 +12,7 @@ async function addNode(page: Page, kind: AdapterKind) {
 async function savePreset(page: Page, kind: AdapterKind, name: string, update = false) {
   await page.click('#adapter-' + kind + ' .savePreset');
   await page.fill('#presetName', name);
-  await expect(page.locator('#confirmPreset')).toHaveText(update ? 'Update preset' : 'Save preset');
+  await expect(page.locator('#confirmPreset')).toHaveText(update ? 'Update asset' : 'Save asset');
   await page.click('#confirmPreset');
   await expect(page.locator('#nodeLibrary')).not.toBeVisible();
 }

@@ -28,7 +28,7 @@ These results describe a local production run. The [public brief](../examples/cr
 
 | Area | Available now |
 | --- | --- |
-| [Character and look](guide.md#build-a-character-reference-sheet) | Start with the bundled Yui, an [optional library portrait](guide.md#choose-a-starting-portrait-for-this-library) or an upload. Replace one view, resume a batch or apply a styled preview. Each installation supplies its own [ComfyUI graphs](guide.md#optional-minimax-h3-reference-editing-on-the-rtx-3090). |
+| [Character and look](guide.md#build-a-character-reference-sheet) | Start with the bundled Yui, an [optional library portrait](guide.md#choose-a-starting-portrait-for-this-library) or an upload. Replace one view, resume a batch, save [assets and looks](guide.md#local-assets-and-saved-looks) or apply a styled preview. Each installation supplies its own [ComfyUI graphs](guide.md#optional-minimax-h3-reference-editing-on-the-rtx-3090). |
 | [Story](guide.md#create-an-episode) | Use a brief or **Surprise me**. The studio validates N5 or N4 text, readings, romaji and Thai, then saves the script and exact applied portrait. |
 | [Voice](guide.md#optional-local-voice-auditions) | A standalone worker auditions selected lines with local models and a synthetic reference. |
 | [Captions](guide.md#optional-local-subtitles) | A standalone worker checks timing, reading groups and layout, then optionally writes a new captioned MP4 from a clean video. |

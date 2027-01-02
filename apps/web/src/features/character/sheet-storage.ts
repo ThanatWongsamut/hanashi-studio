@@ -68,8 +68,9 @@ export async function saveView(
   slots[index] = src;
   previous[index] = !!prior;
   imported[index] = batchId;
-  if (index === 15) usePortrait.setState({ master: undefined });
-  if (usePortrait.getState().guide?.index === index)
+  const { master, guide, draftIdentity } = usePortrait.getState();
+  if (index === 15 && master?.src === prior) usePortrait.setState({ master: undefined });
+  if (!draftIdentity && guide?.index === index)
     usePortrait.setState({ guide: undefined, linked: false });
   return { key: sheet.key, slots, previous, imported };
 }

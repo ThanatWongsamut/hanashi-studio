@@ -14,7 +14,7 @@ import { attachAdapterImage, currentAdapters } from './adapter-state.ts';
 import { Icon, Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { runJob } from '../../lib/feedback.ts';
-import { usePortrait } from './portrait.ts';
+import { selectMaster, usePortrait } from './portrait.ts';
 import { asPNG, imageFormats, load, readPortrait } from './images.ts';
 import { saveFile, downloadSheet } from './export.ts';
 import { loadSheet, previousView, saveView, type Sheet } from './sheet-storage.ts';
@@ -107,11 +107,16 @@ function SheetEditor({
   async function use() {
     if (proposal) return save(proposal);
     if (!current) return;
+    // A selection from the main character's sheet targets that character.
+    // Merely viewing it must leave any opened library draft intact.
+    const { draftIdentity } = usePortrait.getState();
+    if (draftIdentity && draftIdentity.original !== base)
+      usePortrait.setState({ draftIdentity: undefined, sourceLook: undefined });
     if (destination) {
       attachAdapterImage(destination, current);
       onUse(destination);
     } else if (active === 15) {
-      usePortrait.setState({ master: await load(current) });
+      selectMaster(await load(current));
       onUse('framing');
     } else {
       const guide = guideFor(active, current);

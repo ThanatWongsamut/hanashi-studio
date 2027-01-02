@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Plus,
   Bookmark,
+  Library,
   Check,
   ImagePlus,
   RefreshCw,
@@ -12,7 +13,13 @@ import {
   X,
 } from 'lucide-react';
 import { planLook, copyablePlan, selectedInputs, adapters, lookKeys, type Look } from '@hanashi/domain';
-import { messageOf, type JobStatus, type LookAdapter, type AdapterKind } from '@hanashi/contracts';
+import {
+  messageOf,
+  type JobStatus,
+  type LookAdapter,
+  type AdapterKind,
+  type LibrarySummary,
+} from '@hanashi/contracts';
 import { Icon, Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { JobFailed, resumeEdit, runJob, notify } from '../../lib/feedback.ts';
@@ -20,12 +27,13 @@ import { AdapterNode } from './AdapterNode.tsx';
 import { NodeLibrary, type LibraryView } from './NodeLibrary.tsx';
 import { ReferenceSheet } from './ReferenceSheet.tsx';
 import { currentAdapters, installAdapter } from './adapter-state.ts';
-import { useSettings } from '../story/settings.ts';
+import { updateSettings, useSettings } from '../story/settings.ts';
+import { assetSnapshot, lookSnapshot } from './look-library.ts';
 import { FlowBoard } from './FlowBoard.tsx';
 import { LookFields } from './LookFields.tsx';
 import { lookRequest } from './look-request.ts';
 import { defaults, draw, imageFormats, load, readPortrait } from './images.ts';
-import { usePortrait, setPortrait, type Portrait } from './portrait.ts';
+import { activeMaster, selectMaster, usePortrait, setPortrait, type Portrait } from './portrait.ts';
 import { useRenderer } from './useRenderer.ts';
 
 interface SubmittedEdit {
@@ -40,11 +48,16 @@ interface Props {
   openSheet: (index: number) => void;
 }
 export default function LookEditor({ selected, portrait, onClose, openSheet }: Props) {
-  const { master, guide, linked, draft } = usePortrait();
+  const state = usePortrait();
+  const { guide, linked, draft, draftIdentity, sourceLook } = state;
+  const master = activeMaster(state);
+  const original = draftIdentity?.original ?? portrait.base;
   const connected = linked ? guide : undefined;
-  const nodes = usePortrait(currentAdapters);
+  const nodes = currentAdapters(state);
   const name = useSettings((s) => s.name);
+  const character = draftIdentity?.character ?? name;
   const [library, setLibrary] = useState<LibraryView>();
+  const [savedItem, setSavedItem] = useState<LibrarySummary>();
   const [picking, chooseFor] = useState<AdapterKind>();
   const [expanded, expand] = useState<AdapterKind | undefined>(
     () => nodes.find((n) => n.kind === selected)?.kind ?? nodes[0]?.kind
@@ -55,6 +68,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
   const [retry, setRetry] = useState<SubmittedEdit>();
   const revision = useRef(0);
   const [layout, reset] = useState(0);
+  const [opened, setOpened] = useState(0);
   const [candidate, propose] = useState<{ image: HTMLImageElement; prompt?: string } | null>(null);
   const [comparing, compare] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -70,8 +84,9 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
     candidate?.prompt ??
     retry?.prompt ??
     (plan.native && renderer.multiReference === undefined ? '' : copyablePlan(active));
+  // A complete draft can be saved before the renderer selects a workflow.
   const problem =
-    plan.problem || (!instructions ? 'Choose a change or connect a reference to render.' : '');
+    plan.problem || (!plan.passes.length ? 'Choose a change or connect a reference to render.' : '');
   function focusAdapter(kind: AdapterKind) {
     expand(kind);
     requestAnimationFrame(() =>
@@ -85,7 +100,38 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
     setLibrary(undefined);
     focusAdapter(kind);
   }
-  const crop = { ...portrait.adjustments, fit: true, zoom: 100, x: 0, y: 0 };
+  const { brightness, warmth } = draftIdentity ?? portrait.adjustments;
+  const crop = { brightness, warmth, fit: true, zoom: 100, x: 0, y: 0 };
+  function openLook(source?: LibrarySummary) {
+    usePortrait.setState({ sourceLook: source });
+    setLibrary(undefined);
+    expand(undefined);
+    setOpened((n) => n + 1);
+    reset((n) => n + 1);
+    requestAnimationFrame(() => document.getElementById('appearance')?.scrollTo(0, 0));
+  }
+  function saveLook() {
+    try {
+      setLibrary({ save: lookSnapshot(), source: sourceLook });
+    } catch {
+      report('Check the portrait, references and look settings before saving.');
+    }
+  }
+  function clearLook() {
+    usePortrait.setState({
+      draft: {},
+      adapterDraft: [],
+      guide: undefined,
+      linked: false,
+      draftIdentity: undefined,
+      sourceLook: undefined,
+    });
+  }
+  useEffect(() => {
+    if (!savedItem) return;
+    const timer = window.setTimeout(() => setSavedItem(undefined), 2500);
+    return () => window.clearTimeout(timer);
+  }, [savedItem]);
   const help = {
     missing: 'The image renderer needs a workflow. You can still copy the prompt or import an image.',
     invalid: 'Check the image workflow settings in the studio guide.',
@@ -99,7 +145,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
     compare(false);
     setOfferFallback(false);
     setRetry(undefined);
-  }, [master, guide, linked, draft, nodes, portrait.base]);
+  }, [master, guide, linked, draft, nodes, original]);
 
   // Scroll after React mounts the result and measures the resized board.
   // The comparison controls and any retry action live just above the sticky footer.
@@ -135,7 +181,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
         let job: JobStatus;
         if (submitted) job = await resumeEdit(submitted.id);
         else {
-          const request = await lookRequest(master ?? portrait.base, selectedPlan);
+          const request = await lookRequest(master ?? original, selectedPlan);
           if (version !== revision.current) return;
           const prompt = copyablePlan(selectedPlan);
           job = await runJob(request, (id) => {
@@ -173,12 +219,20 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
     setLoading(true);
     const saved = await setPortrait({
       ...portrait,
+      base: original,
       source: candidate.image,
       adjustments: crop,
       look: trimmed,
       adapters: nodes.map(selectedInputs),
     });
-    usePortrait.setState({ draft: undefined, adapterDraft: undefined });
+    if (draftIdentity) updateSettings({ name: character });
+    usePortrait.setState({
+      master,
+      draft: undefined,
+      adapterDraft: undefined,
+      draftIdentity: undefined,
+      sourceLook: undefined,
+    });
     onClose();
     notify(saved ? 'Character look updated' : 'Preview updated for this session only.');
   }
@@ -198,9 +252,13 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
           <Icon as={Plus} />
           Add node
         </Button>
-        <Button variant="plain" id="showPresets" onClick={() => setLibrary('saved')} disabled={loading}>
+        <Button variant="plain" id="showPresets" onClick={() => setLibrary('assets')} disabled={loading}>
+          <Icon as={Library} />
+          Library
+        </Button>
+        <Button variant="plain" id="saveLook" onClick={saveLook} disabled={!!problem || loading}>
           <Icon as={Bookmark} />
-          Presets
+          Save look
         </Button>
         <Button variant="plain" id="resetNodes" onClick={() => reset((n) => n + 1)}>
           <Icon as={RotateCcw} />
@@ -209,6 +267,11 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
         <Button id="closeLook" aria-label="Close appearance" onClick={onClose} disabled={loading}>
           <Icon as={X} />
         </Button>
+        {savedItem && !library && (
+          <span id="libraryNotice" role="status">
+            <Icon as={Check} /> Saved {savedItem.name}
+          </span>
+        )}
       </div>
       <FlowBoard
         adapters={nodes}
@@ -218,7 +281,8 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
             expanded={expanded === node.kind}
             onExpand={() => (expanded === node.kind ? expand(undefined) : focusAdapter(node.kind))}
             onSheet={() => chooseFor(node.kind)}
-            onSave={() => setLibrary(node)}
+            onBrowse={() => setLibrary({ filter: node.kind })}
+            onSave={() => setLibrary({ save: assetSnapshot(node) })}
           />
         )}
         reset={layout}
@@ -227,14 +291,13 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
         content={{
           identityNode: (
             <>
-              <img id="baseThumb" alt="Base portrait" src={(master ?? portrait.base).src} />
-              <small id="baseCaption">{master ? 'Neutral master' : 'Original'}</small>
+              <img id="baseThumb" alt="Base portrait" src={(master ?? original).src} />
+              <small id="baseCaption">
+                {draftIdentity && (character || 'Character') + ' · '}
+                {master ? 'Neutral master' : 'Original'}
+              </small>
               {master && (
-                <Button
-                  id="resetMaster"
-                  variant="plain"
-                  onClick={() => usePortrait.setState({ master: undefined })}
-                >
+                <Button id="resetMaster" variant="plain" onClick={() => selectMaster()}>
                   Use original instead
                 </Button>
               )}
@@ -276,6 +339,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
           ),
           editNode: (
             <LookFields
+              key={opened}
               values={values}
               adapters={nodes}
               focusAdapter={focusAdapter}
@@ -284,16 +348,14 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
               highlight={focus}
               onError={report}
               update={(key, value) => usePortrait.setState({ draft: { ...values, [key]: value } })}
-              clear={() =>
-                usePortrait.setState({ draft: {}, adapterDraft: [], guide: undefined, linked: false })
-              }
+              clear={clearLook}
               prompt={instructions}
             />
           ),
           previewNode: candidate && (
             <>
               <PreviewCanvas
-                image={comparing ? portrait.base : candidate.image}
+                image={comparing ? original : candidate.image}
                 adjustments={comparing ? { ...defaults, fit: true } : crop}
                 target={preview}
               />
@@ -398,13 +460,19 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
           view={library}
           nodes={nodes}
           onSelect={addNode}
+          onOpenLook={openLook}
+          onSaved={(item) => {
+            if (item.kind === 'look') usePortrait.setState({ sourceLook: item });
+            setSavedItem(item);
+            setLibrary(undefined);
+          }}
           onClose={() => setLibrary(undefined)}
         />
       )}
       {picking && (
         <ReferenceSheet
-          name={name.trim() || 'Character'}
-          base={portrait.base}
+          name={character.trim() || 'Character'}
+          base={original}
           target={picking}
           initial={adapters[picking].slot}
           onUse={() => chooseFor(undefined)}

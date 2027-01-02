@@ -11,6 +11,7 @@ One local Fastify process serves React and the API at `http://127.0.0.1:8765`. I
 | Page layout and navigation | [App.tsx](../apps/web/src/App.tsx), [shared components](../apps/web/src/components), [Tailwind and feature styles](../apps/web/src/styles) |
 | Photo and reference sheet | [CharacterPanel](../apps/web/src/features/character/CharacterPanel.tsx), [ReferenceSheet](../apps/web/src/features/character/ReferenceSheet.tsx), [useBatch](../apps/web/src/features/character/useBatch.ts) |
 | Look editor | [LookEditor](../apps/web/src/features/character/LookEditor.tsx), [React Flow board](../apps/web/src/features/character/FlowBoard.tsx), [fields](../apps/web/src/features/character/LookFields.tsx) |
+| Local assets and saved looks | [Library controls](../apps/web/src/features/character/NodeLibrary.tsx), [snapshots](../apps/web/src/features/character/look-library.ts), [routes](../apps/api/src/routes/library.ts), [database operations](../packages/database/src/library.ts) |
 | Story, Codex sign-in and library | [Story features](../apps/web/src/features/story), [typed API client](../apps/web/src/lib/api.ts) |
 | Shared requests and responses | [Zod contracts](../packages/contracts/src), [export command](../scripts/export-prompts.ts) |
 | Japanese and visual rules | [Episode checks](../packages/domain/src/episode.ts), [kanji](../packages/domain/src/kanji.ts), [views](../packages/domain/src/references.ts), [look prompt](../packages/domain/src/look-prompt.ts) |
@@ -27,9 +28,13 @@ One local Fastify process serves React and the API at `http://127.0.0.1:8765`. I
 3. **Observe.** `watchJob` reads complete snapshots over server-sent events and falls back to HTTP status requests. TanStack Query holds server state. Individual preview bytes are fetched on completion. The UI only applies a candidate after **Use this look** or **Save this view**.
 4. **Save.** A script uses the applied canvas, independent of draft styling instructions. The Codex adapter validates the response and can request one correction. The episode store writes a temporary folder, renames it atomically and indexes the summary in SQLite. The reader opens automatically.
 
-### Styling nodes and presets
+### Styling nodes and the local library
 
-[The adapter definitions](../packages/contracts/src/looks.ts) allow one node per feature. [Node state](../apps/web/src/features/character/adapter-state.ts) moves any matching text or general guide into the feature node. Presets live under `look-preset-v1:` keys in IndexedDB, separate from the applied portrait and its sheet. A name identifies a preset within its own category. [The library](../apps/web/src/features/character/NodeLibrary.tsx) updates, restores and deletes these records.
+[The adapter definitions](../packages/contracts/src/looks.ts) allow one node per feature. [Node state](../apps/web/src/features/character/adapter-state.ts) moves any matching text or general guide into the feature node. [Active inputs](../packages/domain/src/active-look.ts) exclude bypassed nodes, inactive modes, shadowed fields and disconnected pictures. An asset holds a single node. A look holds the original, character, optional master and general guide, active settings and ordered nodes. Restoring it only changes the draft. The generated image, editor positions and remaining sheet stay separate.
+
+The [contract](../packages/contracts/src/library.ts) limits each look to one node per category. The [server](../apps/api/src/storage/library.ts) checks slot choices, validates the plan and replaces designated PNG fields with SHA-256 keys. [Migration 0001](../packages/database/migrations/0001_look_library.sql) adds `library_items`, `library_images` and `library_links` without rewriting scripts or jobs. Identical PNGs share one blob. Replacement and deletion remove the old links and any unreferenced blobs in the same transaction. Job cleanup never expires library items.
+
+Names are unique per category after trimming, NFC normalization and lowercasing. A replacement must match the same category, name, ID and `updated` revision. Renames and deletions also check the revision. A conflicting request returns HTTP 409. Old IndexedDB keys retain their `look-preset-v1:` prefix. **Copy to library** explicitly creates a disk copy and preserves the browser record.
 
 [The planner](../packages/domain/src/adapters.ts) builds a single prompt and ordered guide list for native edits. Only active inputs enter the plan. The portrait is always first. Next comes a connected angle, expression or pose, then hairstyle, clothing, background, accessories, makeup, season and lighting. Absent roles consume no picture number. In the text attached to a feature photo, `<Picture 2>` follows that photo to its assigned slot. In global text it follows the connected general reference when present. Other picture numbers are literal. A text-only edit or a single guide keeps the existing request shape.
 
@@ -49,10 +54,10 @@ Closing the browser leaves the server running. Reopening the same sheet loads it
 
 | Location | Contents |
 | --- | --- |
-| IndexedDB `hanashi`, store `portraits` | `current`, `sheet-v1-…` per original source and individual view overrides. A saved deletion overrides a sample image. |
+| IndexedDB `hanashi`, store `portraits` | `current`, `sheet-v1-…` per original source and individual view overrides, plus older browser presets. A saved deletion overrides a sample image. |
 | Local and session storage | `hanashi.settings.v1` stores the form. `activeScript` lets a refreshed tab follow a script. |
 | `episodes/ep-<timestamp>-<suffix>/` | `episode.json`, `studio.json` and the submitted `look/approved.png`. The startup scan indexes earlier summaries without rewriting files. |
-| `data/` | `studio.sqlite` tracks jobs and indexes scripts. A separate SQLite write lock on `owner.sqlite` protects recovery. `jobs/` stores image files. See [retention](guide.md#storage-and-recovery). |
+| `data/` | `studio.sqlite` tracks jobs, indexes scripts and stores named assets and looks with their private images. A separate SQLite write lock on `owner.sqlite` protects recovery. `jobs/` stores image files. See [retention](guide.md#storage-and-recovery). |
 | `workflows/` | Private [ComfyUI API graphs](../workflows/README.md). |
 | `assets/` | Private host assets, including each identity’s subtitle profile and fonts. The subtitle worker resolves them relative to the episode’s library. |
 
@@ -62,12 +67,15 @@ The [web server](../apps/api/src/routes/web.ts) serves allowlisted build assets 
 
 ## Local HTTP API
 
-Use [api and watchJob](../apps/web/src/lib/api.ts) in browser code. Requests must use the exact loopback host and port. Changes also require a matching `Origin` and `X-Studio: hanashi`. Job requests use JSON and have a 28 MiB limit.
+Use [api and watchJob](../apps/web/src/lib/api.ts) in browser code. Requests must use the exact loopback host and port. Changes also require a matching `Origin` and `X-Studio: hanashi`. Library reads also require `X-Studio: hanashi`. JSON request bodies have a 28 MiB limit.
 
 | Method and path | Purpose |
 | --- | --- |
 | `GET /api/status`, `POST /api/login` | Read CLI account state or begin sign-in |
 | `GET /api/default-portrait` | With `X-Studio: hanashi`, read the optional library PNG or receive HTTP 204. A previously saved portrait takes priority in the browser. |
+| `GET /api/library`, `GET /api/library/:id` | List summaries and small thumbnails, or load a single item with its full images |
+| `POST /api/library` | Save an asset or look. Include `replace: {id, updated}` for an explicit update |
+| `PATCH /api/library/:id`, `DELETE /api/library/:id` | Rename with `{name, updated}` or delete with `{updated}` |
 | `GET /api/renderer` | Check the single-image workflow. Add `?guide=1` to check guided editing and optional `multiReference` support |
 | `POST /api/jobs` | Start `script`, `edit`, `references` or a registered action. Returns HTTP 202 and an ID |
 | `GET /api/jobs/:id`, `DELETE /api/jobs/:id` | Read a snapshot or request cancellation |
@@ -84,7 +92,7 @@ Use [api and watchJob](../apps/web/src/lib/api.ts) in browser code. Requests mus
 
 Append a description to `fields.clothing` in [look-prompt.ts](../packages/domain/src/look-prompt.ts). The first value names the field. Remaining values become preset buttons. Test the composed instructions with and without a connected guide.
 
-To add a node category, update `adapterKinds`, the matching `LookKey`, the slot map in [adapters.ts](../packages/domain/src/adapters.ts), and the icon in [AdapterNode](../apps/web/src/features/character/AdapterNode.tsx). Update the native picture order and review the `maxGuides` bound. Cover all input modes, bypass, persistence and the mobile layout in [planner tests](../tests/adapters.test.ts) and [browser tests](../tests/e2e/adapters.spec.ts).
+To add a node category, update `adapterKinds`, the matching `LookKey`, the slot map in [adapters.ts](../packages/domain/src/adapters.ts), and the icon in [AdapterNode](../apps/web/src/features/character/AdapterNode.tsx). Update the [asset categories](../apps/web/src/features/character/LibraryItems.tsx), saved fields and native picture order. Review the `maxGuides` bound. Cover all input modes, bypass, persistence and the mobile layout in [planner tests](../tests/adapters.test.ts) and [browser tests](../tests/e2e/adapters.spec.ts).
 
 For a new guide allocate an unused ID in [references.ts](../packages/domain/src/references.ts). Add the ID to the appropriate optional section and define the instruction for picture 2. Preserve existing IDs and the 32 core entries. Run `pnpm examples` and review the output.
 
