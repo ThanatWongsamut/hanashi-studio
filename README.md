@@ -2,7 +2,7 @@
 
 Create a Japanese story that sounds like one familiar person telling you about her day. Start with a portrait, choose the look for this episode, then give her a story idea or select **Surprise me**. Each line includes Japanese with N5 or N4 kanji, kana, romaji and a Thai translation.
 
-[Studio guide](docs/guide.md) · [Architecture and extensions](docs/architecture.md) · [Series handover](docs/handover.md) · [Agent guide](AGENTS.md)
+[Project status and next steps](docs/project-handover.md) · [Studio guide](docs/guide.md) · [Architecture and extensions](docs/architecture.md) · [Series handover](docs/handover.md) · [Agent guide](AGENTS.md)
 
 ## Quick start
 
@@ -36,7 +36,9 @@ Add separate nodes for **Hairstyle**, **Background**, **Accessories**, **Makeup*
 | Turn a brief or a random incident into a story | [Codex CLI signed in with ChatGPT](docs/guide.md#connect-codex) |
 | Read saved scripts, copy Japanese and download JSON | A saved episode |
 
-Try the [cream bun story](examples/cream-buns/brief.md) and see [four annotated lines](examples/cream-buns/episode.json). **Generate script** validates and saves the script and its exact portrait automatically. Speech, captions, motion and final video are [planned production stages](docs/handover.md#4-step-by-step-implementation).
+Try the [cream bun story](examples/cream-buns/brief.md) and see [four annotated lines](examples/cream-buns/episode.json). **Generate script** validates and saves the script and its exact portrait automatically.
+
+**Episode 001** reached a [one-minute vertical pilot](docs/project-handover.md#episode-001). The browser workflow ends at a saved script. Optional local tools can [audition a Japanese voice](docs/guide.md#optional-local-voice-auditions) and [render timed captions](docs/guide.md#optional-local-subtitles) with spoken Japanese and romaji highlighted together. Motion, editing and the offline player were produced separately. The recording, portraits, model files and finished episode stay in the private library.
 
 ## Where your work goes
 

@@ -11,6 +11,12 @@ From the repository root run `pnpm install --frozen-lockfile`, then `pnpm dev`. 
 3. Select N5 or N4 and an approximate length. **Generate script** sends the preview and writing context to Codex. The script opens once the automatic checks pass. There is no review step.
 4. **Scripts** opens earlier episodes. Copy the Japanese or save the complete JSON. Each successful generation creates a separate folder under `episodes/ep-…/` containing `episode.json`, `studio.json` and the exact rendered `look/approved.png`. These files remain on this computer. Generated folders are ignored by Git.
 
+### Choose a starting portrait for this library
+
+Place a PNG up to 20 MB and 4096 pixels per side at `data/default-portrait.png` under the library root (`HANASHI_HOME`). On reload, profiles without a saved character use that image with its own reference sheet. The file stays outside the public assets. Anyone using this local library can see the portrait. Removing the file restores the sample for new profiles.
+
+Saved portraits and settings take precedence. Use **Adjust → Load sample → Apply changes** to return to Yui in the current profile, or **Upload image** to select a different portrait.
+
 ## Build a character reference sheet
 
 Upload a portrait under **Character** and open **Reference sheet**. The original stays separate. [Yui’s sample](../examples/yui/yui-reference.png) includes 10 sample views, so the default batch has 22 remaining. The [32 prompts](../examples/yui/reference-prompts.json) cover one neutral master, seven face angles, five upper-body views, twelve expressions and seven poses.
@@ -67,11 +73,17 @@ The script request uses an ephemeral read-only session in a temporary directory 
 | --- | --- |
 | This browser profile at this address | IndexedDB holds the source, applied look, node presets including their active photos, editable sheet and one prior image per edited view. Local storage holds story settings. Refreshing an active script tab reconnects it to the job. |
 | `episodes/` | Each saved script, brief and exact applied portrait. The studio rebuilds the library index from these folders at startup. |
+| `assets/<host_id>/<identity_version>/subtitles/` | The private subtitle profile and its fonts. Keep the font files at the relative paths listed in `preference.json`. |
 | `data/studio.sqlite` | The script index, job state, batch progress and ComfyUI receipt IDs. `data/owner.sqlite` prevents two servers from managing the same library. |
 | `data/jobs/` | Original pictures submitted for batch generation, completed batch images and individual render previews. At startup the server removes jobs and their temporary files after 30 days in a finished or failed state. Paused work survives until resumed or cancelled. |
 | Configured ComfyUI instance | Uploaded images, the render queue and output files may remain on that computer. |
 
-**Moving a project** — Stop Hanashi first. Copy the complete `episodes/`, `data/` and `workflows/` directories to the new library. Set `HANASHI_HOME` to their parent if it differs from the repository root. Use a different port for a separate library so browser storage is separate, too. Export important views and keep source files separately before switching browser profiles or clearing site data.
+### Moving a project
+
+1. Export important views before changing browser profiles or clearing site data. Keep the source files separately. The character, editable sheet and presets live in your browser.
+2. Stop Hanashi and let active exports finish. Copy the complete `episodes/`, `data/`, `workflows/` and `assets/` directories that exist under your library root. Keep them together under the new root. Include each subtitle profile and its original fonts so the saved checksums still match.
+3. Set `HANASHI_HOME` to the new root if it differs from the repository root. Use a different port for a separate library to keep browser storage separate. If you use [voice auditions](#optional-local-voice-auditions), transfer your private reference WAV and JSON pairs separately if stored elsewhere and restore the local model environment.
+4. Start Hanashi and open an earlier script and portrait. For an episode with timed captions, run `python workers/media/subtitles.py /path/to/library/episodes/your-episode-id` from the repository root to verify the profile, fonts and layout without writing a video. Keep the original library until these checks pass.
 
 **Coming from the original app** — Stop the old server, install the workspace and restart on the same address. Existing folders are read in place. A new checkout can point `HANASHI_HOME` at the old library root. Clearing site data leaves disk files intact. Use only portraits you have permission to process. Yui is a generated example.
 
@@ -92,6 +104,84 @@ The browser controls work independently of ComfyUI. For new clothes, locations o
 3. Select **Use in look** on a reference or attach a photo to a [styling node](#reusable-styling-nodes). The paired graph receives one base and one guide per pass. If it is unavailable, bypass every photo input or switch each node to **Text** to use the single-image workflow.
 
 If the workflow is absent, malformed or unreachable, check **MiniMax H3 setup** inside the editor. **Copy prompt** and **Import edited image** also let you use an external image editor while retaining the original. No pending edit descriptions are sent to the script generator. It sees only the applied preview and writing context.
+
+## Optional local voice auditions
+
+The [voice worker](../workers/media/voice_sample.py) renders a short passage from a saved script. Use a synthetic reference WAV you have permission to use and put its exact transcript in a sibling JSON file. For example, `sample.wav` pairs with `sample.json` containing `{"text":"こんにちは。"}` if that is what the recording says. Keep both in an ignored directory.
+
+Use Python 3.11 with CUDA-enabled PyTorch, NumPy, SoundFile and the chosen engine installed. The worker loads model files offline. Each engine can use a separate Python environment.
+
+| Engine | Local requirements |
+| --- | --- |
+| `qwen` | `qwen-tts` and Qwen3-TTS Base under `.studio-voice/models/Base/` |
+| `vox` | `voxcpm` and a cached `openbmb/VoxCPM2` model |
+| `fish` | Fish Speech and its dependencies under `.studio-voice/fish-speech/`, plus S2-Pro and `codec.pth` under `.studio-voice/models/Fish/` |
+
+Run from the repository root. Review the chosen model's license before publishing audio. This example uses the public cream bun script. Replace the WAV path with your own reference.
+
+```sh
+python workers/media/voice_sample.py qwen examples/cream-buns/episode.json \
+  s04 s07 private/auditions private/references/sample.wav --seed 1201
+```
+
+Both line IDs are inclusive in script order. The worker sends each line’s saved `reading` to the voice model, preserving punctuation and contextual pronunciations such as 一回 (いっかい) and 一回り (ひとまわり). The studio’s saved script stays intact.
+
+Use a distinct filename stem for each reference. Each take produces a WAV and matching JSON with the spoken text, seed, model settings and timing. The worker preserves both files if another run finishes first. Choose a new output folder or seed for another take. Use a local filesystem that supports hard links for voice and video exports.
+
+## Optional local subtitles
+
+The [offline subtitle worker](../workers/media/subtitles.py) runs after speech timing. It reads the host and identity version from the saved script and looks up `assets/<host_id>/<identity_version>/subtitles/preference.json` in the same library. Keep the profile and its fonts with your private library when moving machines. The browser still saves scripts independently.
+
+Yui’s **V3** vertical preset uses centered Japanese with a white outline. The spoken group turns pink, punctuation stays black, and pauses clear the highlight. A smaller white Thai translation holds steady below. Optional reading guides sit above the Japanese. Changing the guides keeps both caption rows and the highlighting in place.
+
+Create the profile with the same host ID and identity version as your script. If a `studio.json` exists, its character name must also match. Use fonts relative to the profile directory. The Japanese font needs Latin letters with macrons. The Thai variable font needs weight and width axes in that order. Replace the two placeholders with the SHA-256 digests of your local font files.
+
+```json
+{
+  "host_id": "host01", "identity_version": "v1", "name": "Yui",
+  "default_style": "V3", "frame": [1080, 1920], "center_x": 540,
+  "japanese": {
+    "font": "fonts/Japanese.otf", "sha256": "<Japanese font digest>",
+    "size": 83, "baseline": 1190, "max_width": 754,
+    "ink": "#090909", "active": "#DE0D5A", "outline": "#FFFFFF", "outline_ratio": 0.095
+  },
+  "thai": {
+    "font": "fonts/Thai.ttf", "sha256": "<Thai font digest>",
+    "weight": 680, "size": 48, "baseline": 1271, "max_width": 746, "ink": "#FFFFFF"
+  }
+}
+```
+
+Each new episode needs its own `captions/timing.json` aligned to the final recording. Use integer `fps`, `frame_count`, `units` set to `frames` and `end` set to `exclusive`. Each interval has a `start` and an `end`. The `japanese` array stores cue `id`, script `line` and `display`. The `thai` array stores `line` and `thai`. Each entry in `words` has `cue_id`, `text` and a zero-based `characters` range ending just after the last spoken character. Use the approved display spellings. An existing `captions/default.json` can pin a reviewed timing file and export by checksum.
+
+In a local environment with Python 3.11+, NumPy, OpenCV, Pillow with RAQM, FFmpeg and ffprobe, check the layout first. The second command copies the audio from a clean constant-rate BT.709 video with AAC into a new MP4. The picture must be 1080 × 1920 after rotation. For example, a phone recording stored at 1920 × 1080 with a 90° display rotation works. The worker applies the rotation once before placing captions. Substitute the actual paths.
+
+```sh
+episode="episodes/your-episode-id"
+python workers/media/subtitles.py "$episode"
+python workers/media/subtitles.py "$episode" --video clean.mp4 --output captioned.mp4
+```
+
+Use `--timing` for an alternate timing file on a single run. The worker leaves existing exports alone. A separate cut under `episodes/<id>/<cut>/` can have its own script, audio and timing with the same episode ID and host profile. See the [public test fixture](../workers/media/test_subtitles.py) for a two-cue example with a pause and one continuous Thai translation.
+
+### Reading guides
+
+Set `reading_mode` in the timing file to `romaji`, `hiragana` or `off`. Older files default to `off`. Use `--readings off` to export a copy without pronunciation help. The Japanese and Thai remain visible. The MP4 uses the chosen setting throughout playback.
+
+For a cut with readings, supply `guides` in each Japanese cue. Each item covers a zero-based, end-exclusive range in that cue. For example, the guides for `二つ` are
+
+```json
+[
+  { "characters": [0, 1], "text": "二", "kana": "ふた", "romaji": "futa" },
+  { "characters": [1, 2], "text": "つ", "kana": "つ", "romaji": "tsu" }
+]
+```
+
+Include every spoken character once, skip punctuation and keep combined sounds such as `ちゃ` together. Use the pronunciation in context, including `wa` for the particle `は`. The worker checks the combined kana and romaji against the script. Equivalent readings such as `パン` and `ぱん` match. Always count character positions in the original display text. Romaji appears above all sound groups. Hiragana mode shows `ぱん` above `パン` and omits labels that would repeat hiragana already on screen.
+
+To have romaji follow Yui's voice, set `"highlight_romaji": true` alongside `"reading_mode": "romaji"` in `captions/timing.json`. The current Japanese group and its pronunciation change color together. Romaji returns to white during pauses. For example, when Yui says 二つ, both *futa* and *tsu* light up. Keep each reading inside one spoken group. A timing boundary inside `ちゃ` would split the sound *cha* and fails validation.
+
+Use `--highlight-romaji` or `--no-highlight-romaji` to override the saved choice for one export. The setting leaves hiragana, Japanese and Thai unchanged. Existing timing files keep white romaji by default. In a viewing pack with the **Aa** control, choose **Romaji** and tap **Aa** or press **H** to compare both styles during playback. An exported MP4 keeps the chosen style throughout.
 
 ## Troubleshooting
 

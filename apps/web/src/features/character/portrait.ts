@@ -3,6 +3,7 @@ import type { Guide, Look } from '@hanashi/domain';
 import { adapterListSchema, type LookAdapter } from '@hanashi/contracts';
 import { defaults, load, readPortrait, type Adjustments } from './images.ts';
 import { getStored, putStored } from './storage.ts';
+import { defaultPortrait } from '../../lib/api.ts';
 import { notify, report } from '../../lib/feedback.ts';
 
 export interface Portrait {
@@ -33,18 +34,27 @@ export const initialCrop = (image: HTMLImageElement) => ({
   fit: image.naturalWidth < image.naturalHeight,
 });
 let revision = 0;
+async function startingPortrait() {
+  try {
+    const image = await defaultPortrait();
+    if (image) return await readPortrait(image);
+  } catch {
+    notify('Could not load the library portrait. Using the sample.');
+  }
+  return load('/yui.png');
+}
 export async function restorePortrait() {
   const current = revision;
   try {
     const saved = await getStored<SavedPortrait>('current').catch(() => null);
-    const base = await load(saved?.base || '/yui.png');
+    const base = saved?.base ? await load(saved.base) : await startingPortrait();
     const source = saved?.source ? await load(saved.source) : base;
     if (current === revision)
       usePortrait.setState({
         portrait: {
           base,
           source,
-          adjustments: saved?.adjustments ?? { ...defaults },
+          adjustments: saved?.adjustments ?? initialCrop(base),
           look: saved?.look ?? {},
           adapters: adapterListSchema.catch([]).parse(saved?.adapters),
         },

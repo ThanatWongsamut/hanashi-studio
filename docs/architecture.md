@@ -48,8 +48,9 @@ Closing the browser leaves the server running. Reopening the same sheet loads it
 | `episodes/ep-<timestamp>-<suffix>/` | `episode.json`, `studio.json` and the submitted `look/approved.png`. The startup scan indexes earlier summaries without rewriting files. |
 | `data/` | `studio.sqlite` tracks jobs and indexes scripts. A separate SQLite write lock on `owner.sqlite` protects recovery. `jobs/` stores image files. See [retention](guide.md#storage-and-recovery). |
 | `workflows/` | Private [ComfyUI API graphs](../workflows/README.md). |
+| `assets/` | Private host assets, including each identity’s subtitle profile and fonts. The subtitle worker resolves them relative to the episode’s library. |
 
-`HANASHI_HOME` sets the parent of `episodes/`, `data/` and `workflows/`. It defaults to the repository root. `PORT`, `CODEX_BIN` and `COMFY_URL` configure the listener and integrations. Keep `/yui.png` stable because its full URL identifies the sample sheet. The reader accepts the legacy `relationship` string so older JSON downloads keep it. The current generation schema stays strict and omits that field. A different port creates a different browser origin.
+`HANASHI_HOME` sets the library root for the server. It defaults to the repository root. Keep `episodes/`, `data/`, `workflows/` and `assets/` together when [moving the library](guide.md#moving-a-project). `PORT`, `CODEX_BIN` and `COMFY_URL` configure the listener and integrations. Keep `/yui.png` stable because its full URL identifies the sample sheet. The reader accepts the legacy `relationship` string so older JSON downloads keep it. The current generation schema stays strict and omits that field. A different port creates a different browser origin.
 
 The [web server](../apps/api/src/routes/web.ts) serves allowlisted build assets or Vite middleware. Keep personal files outside the public directory. Pino request logging is disabled. Do not add request bodies, prompts, images or tokens to logs.
 
@@ -60,6 +61,7 @@ Use [api and watchJob](../apps/web/src/lib/api.ts) in browser code. Requests mus
 | Method and path | Purpose |
 | --- | --- |
 | `GET /api/status`, `POST /api/login` | Read CLI account state or begin sign-in |
+| `GET /api/default-portrait` | With `X-Studio: hanashi`, read the optional library PNG or receive HTTP 204. A previously saved portrait takes priority in the browser. |
 | `GET /api/renderer` | Check the single-image workflow. Add `?guide=1` for a pair |
 | `POST /api/jobs` | Start `script`, `edit`, `references` or a registered action. Returns HTTP 202 and an ID |
 | `GET /api/jobs/:id`, `DELETE /api/jobs/:id` | Read a snapshot or request cancellation |
@@ -100,6 +102,8 @@ Send `{ action: 'kanjiReport', episodeId }` to `POST /api/jobs`. Follow the retu
 ### Check a local media tool
 
 `pnpm media:check` runs the [provider adapter](../packages/providers/src/media.ts) against Yui. Pass an episode ID to inspect a saved frame. The adapter passes PNG bytes over stdin to an offline uv process. The Python worker probes metadata, decodes one frame with FFmpeg and reports JSON. A timeout bounds the process. Neither normal studio use nor offline unit tests require Python.
+
+The [voice audition](../workers/media/voice_sample.py) and [subtitle](../workers/media/subtitles.py) commands run separately from Fastify. They consume saved files and have no access to the browser's draft state. See the [local media instructions](guide.md#optional-local-voice-auditions) for inputs and dependencies. With the subtitle dependencies installed, run `python -m unittest discover -s workers/media` from the repository root. The tests use the public cream bun example and temporary files.
 
 ## Checking changes
 
