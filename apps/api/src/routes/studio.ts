@@ -30,9 +30,13 @@ export function studioRoutes(
     }
     return { ok: true };
   });
-  app.get<{ Querystring: { guide?: string } }>('/api/renderer', async (req) => ({
-    state: await renderer.rendererState(req.query.guide === '1'),
-  }));
+  app.get<{ Querystring: { guide?: string } }>('/api/renderer', async (req) => {
+    const pair = req.query.guide === '1';
+    const state = await renderer.rendererState(pair);
+    if (pair && state === 'ready' && renderer.supportsMultiReference)
+      return { state, multiReference: await renderer.supportsMultiReference() };
+    return { state };
+  });
   app.get('/api/scripts', () => episodes.list());
   app.get<EpisodeRoute>('/api/scripts/:id', async (req, reply) => {
     if (!isEpisodeId(req.params.id)) return missing(reply);

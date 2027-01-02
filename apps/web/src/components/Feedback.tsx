@@ -18,7 +18,7 @@ export function Feedback() {
           <p id="jobHint">
             {progress.action === 'script'
               ? 'The script will be saved automatically in Scripts.'
-              : 'Closing this request won’t stop a queued ComfyUI render.'}
+              : 'Cancelling stops the preview. A queued render may still finish.'}
           </p>
           <Button
             variant="small"

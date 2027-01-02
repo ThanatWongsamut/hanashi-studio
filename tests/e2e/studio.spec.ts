@@ -117,7 +117,8 @@ test('the visual editor supports dragging, connecting, guide priority, previews,
   await openSheet(page);
   await page.click('#useRef');
   await expect(page.locator('#baseCaption')).toContainText('Neutral master');
-  await expect(page.locator('.react-flow__node')).toHaveCount(4);
+  await expect(page.locator('.react-flow__node')).toHaveCount(3);
+  await expect(page.locator('#previewNode, #lookCanvas, #compare, #useLook')).toHaveCount(0);
   await page.click('#chooseGuide');
   await page.click('[data-set="3"]');
   await page.click('#useRef');
@@ -131,7 +132,7 @@ test('the visual editor supports dragging, connecting, guide priority, previews,
   await expect(page.locator('#guideHint')).toContainText('Bypassed');
   await page.dragAndDrop('#refOut', '#refIn', { timeout: 5000 });
   await expect(page.locator('#board')).toHaveClass(/linked/);
-  await expect(page.locator('.react-flow__edge')).toHaveCount(3);
+  await expect(page.locator('.react-flow__edge')).toHaveCount(2);
   const head = page.locator('#identityNode .nodeHead');
   const pos = (await head.boundingBox())!;
   await page.mouse.move(pos.x + 22, pos.y + 16);
@@ -160,6 +161,9 @@ test('the visual editor supports dragging, connecting, guide priority, previews,
   await page.click('#render');
   expect((await post).postDataJSON().guide).toMatch(/^data:image\/png/);
   await expect(page.locator('#useLook')).toBeVisible();
+  await expect(page.locator('#lookCanvas')).toBeVisible();
+  await expect(page.locator('.react-flow__node')).toHaveCount(4);
+  await expect(page.locator('.react-flow__edge')).toHaveCount(3);
   await page.click('#compare');
   await expect(page.locator('#useLook')).toBeDisabled();
   await page.click('#compare');
@@ -358,7 +362,7 @@ test('bypassing an unavailable paired graph retains the guide and uses one pictu
   await openSheet(page);
   await page.click('[data-set="3"]');
   await page.click('#useRef');
-  await expect(page.locator('#h3Help')).toContainText('two-picture');
+  await expect(page.locator('#h3Help')).toContainText('needs a workflow');
   await expect(page.locator('#render')).toBeDisabled();
   await page.click('#connectGuide');
   await expect(page.locator('#render')).toBeEnabled();
@@ -370,6 +374,7 @@ test('bypassing an unavailable paired graph retains the guide and uses one pictu
   await page.click('#connectGuide');
   await expect(page.locator('#render')).toBeDisabled();
   await expect(page.locator('#useLook')).not.toBeVisible();
+  await expect(page.locator('#previewNode, #lookCanvas, #compare')).toHaveCount(0);
 });
 
 test('the reader and JSON download accept an early saved episode without restoring retired controls', async ({

@@ -10,6 +10,7 @@ export function useRenderer(pair = false) {
   });
   return {
     ready: query.data?.state === 'ready' && !query.isFetching,
+    multiReference: query.data?.multiReference === true,
     state: query.isError ? 'offline' : query.data?.state,
     checking: query.isFetching,
     recheck: () => query.refetch(),

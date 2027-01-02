@@ -1,6 +1,6 @@
 import type { AdapterKind, LookAdapter } from '@hanashi/contracts';
-import { fields, lookInstructions, type Look } from './look-prompt.ts';
-import { guideFor, views, type Guide } from './references.ts';
+import { describeLook, fields, lookInstructions, portraitPrompt, type Look } from './look-prompt.ts';
+import { guideFor, guideInstruction, sectionFor, views, type Guide } from './references.ts';
 
 export const adapters = {
   clothing: { slot: 9, example: 'Linen shirt with a navy collar', choices: fields.clothing.slice(1) },
@@ -54,12 +54,54 @@ export interface LookPass {
 }
 export interface LookPlan {
   passes: LookPass[];
+  native?: { change: string; guides: string[] };
   problem: string;
+}
+
+// Picture 1 always supplies identity. A pose/angle/expression guide comes next,
+// then the style pictures in a stable order, independent of node positions or insertion.
+const photoOrder: AdapterKind[] = [
+  'hairstyle',
+  'clothing',
+  'background',
+  'accessories',
+  'makeup',
+  'season',
+  'lighting',
+];
+type Photo = { guide: Guide; detail: Look };
+function together(global: Look, photos: Photo[]) {
+  const rank = (photo: Photo) =>
+    photoOrder.findIndex((kind) => adapters[kind].slot === photo.guide.index);
+  const ordered = [...photos].sort((a, b) => rank(a) - rank(b));
+  const performance = ordered.find(({ guide }) => !sectionFor(guide.index).guide)?.guide;
+  const changes = { ...global };
+  const roles = ordered.map((photo, i) => {
+    const picture = i + 2;
+    // In a feature's own text, Picture 2 has always meant its attached photo.
+    const kind = photoOrder[rank(photo)];
+    if (kind) {
+      const text = photo.detail[kind] ?? global[kind];
+      if (text) changes[kind] = text.replaceAll('<Picture 2>', '<Picture ' + picture + '>');
+    }
+    return guideInstruction(photo.guide.index, picture);
+  });
+  const change = [
+    ...roles,
+    performance
+      ? 'Ignore the identity of anyone in those reference pictures. Return one photograph.'
+      : 'Ignore the identity and pose of anyone in those reference pictures. Return one photograph.',
+    describeLook(changes, performance ?? null),
+    'Preserve all unspecified details of <Picture 1>. For each feature, follow the written changes where they differ from the reference.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return { change, guides: ordered.map(({ guide }) => guide.src) };
 }
 
 export function planLook(look: Look, guide: Guide | undefined, nodes: readonly LookAdapter[]): LookPlan {
   const global: Look = { ...look };
-  const photos: { guide: Guide; detail: Look }[] = [];
+  const photos: Photo[] = [];
   // A dedicated source owns its field even while bypassed. Never leak a hidden value.
   if (guide && !nodes.some((node) => adapters[node.kind].slot === guide.index))
     photos.push({ guide, detail: {} });
@@ -78,8 +120,7 @@ export function planLook(look: Look, guide: Guide | undefined, nodes: readonly L
     const change = lookInstructions(global, null);
     return { passes: change ? [{ label: 'Text', change }] : [], problem: '' };
   }
-  // One guide per paired H3 call. A later pass changes only its own feature
-  // on the preceding result. Global settings and text-only nodes run once.
+  // Preserve the existing ordered edits for renderers without native support.
   const passes = photos.map(({ guide, detail }, index) => {
     const change = lookInstructions(index === 0 ? { ...global, ...detail } : detail, guide);
     const priority = Object.keys(detail).length
@@ -87,28 +128,22 @@ export function planLook(look: Look, guide: Guide | undefined, nodes: readonly L
       : '';
     return { label: guide.label, guide: guide.src, change: change + priority };
   });
-  return { passes, problem: '' };
+  return { passes, native: photos.length > 1 ? together(global, photos) : undefined, problem: '' };
 }
-export function copyablePlan(passes: readonly LookPass[]) {
+export function copyablePlan({ native, passes }: LookPlan) {
+  if (native) return portraitPrompt(native.change);
   return passes
     .map((pass, index) => {
-      const intro =
-        'Preserve the facial features, identity and age of the woman in <Picture 1>. Photorealistic. ';
       const heading =
         passes.length > 1
-          ? 'Pass ' +
-            (index + 1) +
-            ' of ' +
-            passes.length +
-            ' · ' +
-            pass.label +
+          ? pass.label +
             '\nPicture 1 = ' +
             (index ? 'previous result' : 'base portrait') +
             '. Picture 2 = ' +
             pass.label +
             ' reference.\n'
           : '';
-      return heading + intro + pass.change;
+      return heading + portraitPrompt(pass.change);
     })
     .join('\n\n');
 }
