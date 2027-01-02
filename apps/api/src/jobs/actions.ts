@@ -1,5 +1,5 @@
 import { editRequest, optionsSchema, scriptRequest } from '@hanashi/contracts';
-import type { Renderer, Writer, TaskContext } from '@hanashi/providers';
+import { RenderRejected, type Renderer, type Writer, type TaskContext } from '@hanashi/providers';
 import type { EpisodeStore } from '../storage/episodes.ts';
 import { decodePng, type Artifacts } from '../storage/artifacts.ts';
 
@@ -76,7 +76,7 @@ export function createActions({ writer, renderer, episodes, files, extraActions 
       },
       async run(context, { image, guides, passes, vary }) {
         if (guides && !(await renderer.supportsMultiReference?.()))
-          throw Error('This renderer needs separate edits. Try compatibility mode.');
+          throw new RenderRejected('This renderer needs separate edits. Try compatibility mode.');
         let preview = '';
         for (const [index, pass] of passes.entries()) {
           context.signal.throwIfAborted();

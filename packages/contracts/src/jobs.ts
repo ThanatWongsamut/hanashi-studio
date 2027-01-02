@@ -73,6 +73,7 @@ export const batchProgress = z.object({
 export const jobStatus = z.looseObject({
   state: z.enum(['working', 'paused', 'done', 'error']),
   message: z.string(),
+  renderRejected: z.boolean().optional(),
   preview: pngSchema.optional(),
   batch: batchProgress.optional(),
 });

@@ -12,10 +12,10 @@ import {
   X,
 } from 'lucide-react';
 import { planLook, copyablePlan, selectedInputs, adapters, lookKeys, type Look } from '@hanashi/domain';
-import { messageOf, type LookAdapter, type AdapterKind } from '@hanashi/contracts';
+import { messageOf, type JobStatus, type LookAdapter, type AdapterKind } from '@hanashi/contracts';
 import { Icon, Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { runJob, notify } from '../../lib/feedback.ts';
+import { JobFailed, resumeEdit, runJob, notify } from '../../lib/feedback.ts';
 import { AdapterNode } from './AdapterNode.tsx';
 import { NodeLibrary, type LibraryView } from './NodeLibrary.tsx';
 import { ReferenceSheet } from './ReferenceSheet.tsx';
@@ -28,6 +28,11 @@ import { defaults, draw, imageFormats, load, readPortrait } from './images.ts';
 import { usePortrait, setPortrait, type Portrait } from './portrait.ts';
 import { useRenderer } from './useRenderer.ts';
 
+interface SubmittedEdit {
+  id: string;
+  prompt: string;
+  native: boolean;
+}
 interface Props {
   selected: string;
   portrait: Portrait;
@@ -47,9 +52,10 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
   const [highlight, focus] = useState(selected);
   const [error, report] = useState('');
   const [offerFallback, setOfferFallback] = useState(false);
+  const [retry, setRetry] = useState<SubmittedEdit>();
   const revision = useRef(0);
   const [layout, reset] = useState(0);
-  const [candidate, propose] = useState<{ image: HTMLImageElement; prompt: string } | null>(null);
+  const [candidate, propose] = useState<{ image: HTMLImageElement; prompt?: string } | null>(null);
   const [comparing, compare] = useState(false);
   const [loading, setLoading] = useState(false);
   const upload = useRef<HTMLInputElement>(null);
@@ -60,7 +66,10 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
   const renderer = useRenderer(plan.passes.some((step) => !!step.guide));
   const paired = { ...plan, native: undefined };
   const active = renderer.multiReference ? plan : paired;
-  const instructions = candidate?.prompt ?? copyablePlan(active);
+  const instructions =
+    candidate?.prompt ??
+    retry?.prompt ??
+    (plan.native && renderer.multiReference === undefined ? '' : copyablePlan(active));
   const problem =
     plan.problem || (!instructions ? 'Choose a change or connect a reference to render.' : '');
   function focusAdapter(kind: AdapterKind) {
@@ -89,6 +98,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
     report('');
     compare(false);
     setOfferFallback(false);
+    setRetry(undefined);
   }, [master, guide, linked, draft, nodes, portrait.base]);
 
   // Scroll after React mounts the result and measures the resized board.
@@ -114,28 +124,46 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
   async function render(file?: File, compatibility = false) {
     const version = revision.current;
     const selectedPlan = compatibility ? paired : active;
+    let submitted = file ? undefined : retry;
     setLoading(true);
-    propose(null);
-    compare(false);
     report('');
     setOfferFallback(false);
     try {
       let result: HTMLImageElement;
       if (file) result = await readPortrait(file);
       else {
-        const request = await lookRequest(master ?? portrait.base, selectedPlan);
-        if (version !== revision.current) return;
-        const job = await runJob(request);
+        let job: JobStatus;
+        if (submitted) job = await resumeEdit(submitted.id);
+        else {
+          const request = await lookRequest(master ?? portrait.base, selectedPlan);
+          if (version !== revision.current) return;
+          const prompt = copyablePlan(selectedPlan);
+          job = await runJob(request, (id) => {
+            submitted = { id, prompt, native: !!selectedPlan.native };
+          });
+        }
         if (!job.preview) throw Error('No preview returned.');
         result = await load(job.preview);
       }
       if (version !== revision.current) return;
-      propose({ image: result, prompt: copyablePlan(selectedPlan) });
+      // Replace a usable preview only after the new file has decoded.
+      compare(false);
+      setRetry(undefined);
+      propose({ image: result, prompt: submitted?.prompt });
     } catch (e) {
       if (version !== revision.current) return;
-      const message = messageOf(e);
-      report(message);
-      setOfferFallback(!file && !!selectedPlan.native && message !== 'Cancelled.');
+      if (submitted && !(e instanceof JobFailed)) {
+        // A dropped connection or unreadable preview says nothing about GPU
+        // completion. Keep the original job and its exact prompt for recovery.
+        setRetry(submitted);
+        report('Could not load the preview. Retry to check the same render.');
+      } else {
+        report(messageOf(e));
+        if (e instanceof JobFailed) {
+          setRetry(undefined);
+          setOfferFallback(!!submitted?.native && e.status.renderRejected === true);
+        }
+      }
     } finally {
       setLoading(false);
     }
@@ -287,7 +315,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
       <div id="boardHint">
         Drag a node by its header. Use the colored dots to connect or bypass a source.
       </div>
-      {!candidate && (
+      {!candidate && !retry && (
         <div id="renderStatus" aria-live="polite">
           {!renderer.ready && (
             <>
@@ -347,6 +375,11 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
           <Button variant="primary" id="useLook" disabled={comparing || loading} onClick={apply}>
             <Icon as={Check} />
             Use this look
+          </Button>
+        ) : retry ? (
+          <Button variant="primary" id="retryPreview" disabled={loading} onClick={() => render()}>
+            <Icon as={RefreshCw} />
+            Retry preview
           </Button>
         ) : (
           <Button

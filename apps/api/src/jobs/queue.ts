@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { messageOf, type BatchControl, type JobStatus } from '@hanashi/contracts';
 import type { JobRow, StudioDatabase } from '@hanashi/database';
-import type { TaskContext } from '@hanashi/providers';
+import { RenderRejected, type TaskContext } from '@hanashi/providers';
 import { createActions, type Collaborators } from './actions.ts';
 import { prepareBatch, recoverBatch, renderBatch } from './batch.ts';
 
@@ -107,6 +107,8 @@ export function createQueue(deps: Collaborators, db: StudioDatabase) {
         if (stopping && controller.signal.aborted) return;
         row.status.state = 'error';
         row.status.message = controller.signal.aborted ? 'Cancelled.' : messageOf(error);
+        if (!controller.signal.aborted && error instanceof RenderRejected)
+          row.status.renderRejected = true;
         if (row.status.batch) {
           delete row.status.batch.current;
           delete row.status.batch.pausing;

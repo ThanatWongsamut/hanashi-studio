@@ -1,5 +1,12 @@
 import type { AdapterKind, LookAdapter } from '@hanashi/contracts';
-import { describeLook, fields, lookInstructions, portraitPrompt, type Look } from './look-prompt.ts';
+import {
+  describeLook,
+  fields,
+  lookInstructions,
+  lookKeys,
+  portraitPrompt,
+  type Look,
+} from './look-prompt.ts';
 import { guideFor, guideInstruction, sectionFor, views, type Guide } from './references.ts';
 
 export const adapters = {
@@ -70,18 +77,27 @@ const photoOrder: AdapterKind[] = [
   'lighting',
 ];
 type Photo = { guide: Guide; detail: Look };
-function together(global: Look, photos: Photo[]) {
+function together(global: Look, photos: Photo[], reference: Guide | undefined) {
   const rank = (photo: Photo) =>
     photoOrder.findIndex((kind) => adapters[kind].slot === photo.guide.index);
   const ordered = [...photos].sort((a, b) => rank(a) - rank(b));
   const performance = ordered.find(({ guide }) => !sectionFor(guide.index).guide)?.guide;
   const changes = { ...global };
+  // In the paired editor global text runs with the connected general reference.
+  // If it moved, keep its meaning in Other details and text-only nodes too.
+  const refIndex = ordered.findIndex((photo) => photo.guide === reference);
+  if (refIndex > 0) {
+    for (const key of lookKeys) {
+      const text = global[key];
+      if (text) changes[key] = text.replaceAll('<Picture 2>', '<Picture ' + (refIndex + 2) + '>');
+    }
+  }
   const roles = ordered.map((photo, i) => {
     const picture = i + 2;
     // In a feature's own text, Picture 2 has always meant its attached photo.
     const kind = photoOrder[rank(photo)];
     if (kind) {
-      const text = photo.detail[kind] ?? global[kind];
+      const text = photo.detail[kind];
       if (text) changes[kind] = text.replaceAll('<Picture 2>', '<Picture ' + picture + '>');
     }
     return guideInstruction(photo.guide.index, picture);
@@ -128,7 +144,11 @@ export function planLook(look: Look, guide: Guide | undefined, nodes: readonly L
       : '';
     return { label: guide.label, guide: guide.src, change: change + priority };
   });
-  return { passes, native: photos.length > 1 ? together(global, photos) : undefined, problem: '' };
+  return {
+    passes,
+    native: photos.length > 1 ? together(global, photos, guide) : undefined,
+    problem: '',
+  };
 }
 export function copyablePlan({ native, passes }: LookPlan) {
   if (native) return portraitPrompt(native.change);

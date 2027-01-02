@@ -33,7 +33,8 @@ export function studioRoutes(
   app.get<{ Querystring: { guide?: string } }>('/api/renderer', async (req) => {
     const pair = req.query.guide === '1';
     const state = await renderer.rendererState(pair);
-    if (pair && state === 'ready' && renderer.supportsMultiReference)
+    // The local workflow still determines picture roles when the GPU is offline.
+    if (pair && (state === 'ready' || state === 'offline') && renderer.supportsMultiReference)
       return { state, multiReference: await renderer.supportsMultiReference() };
     return { state };
   });

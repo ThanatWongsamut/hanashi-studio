@@ -1,24 +1,15 @@
 import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { idSchema } from '@hanashi/contracts';
+import { validatePng } from './png.ts';
 
-const signature = Buffer.from('89504e470d0a1a0a', 'hex');
 const prefix = 'data:image/png;base64,';
 export function decodePng(value: string) {
   if (!value.startsWith(prefix)) throw Error('Choose a PNG preview.');
-  return validatePng(Buffer.from(value.slice(prefix.length), 'base64'));
-}
-function validatePng(bytes: Buffer) {
-  if (
-    bytes.length < 33 ||
-    !bytes.subarray(0, 8).equals(signature) ||
-    bytes.toString('ascii', 12, 16) !== 'IHDR'
-  )
-    throw Error('Invalid PNG header.');
-  const width = bytes.readUInt32BE(16),
-    height = bytes.readUInt32BE(20);
-  if (!width || !height || width > 4096 || height > 4096) throw Error('Invalid image size.');
-  return bytes;
+  const encoded = value.slice(prefix.length);
+  const bytes = Buffer.from(encoded, 'base64');
+  if (bytes.toString('base64') !== encoded) throw Error('Invalid PNG encoding.');
+  return validatePng(bytes);
 }
 
 export function createArtifacts(root: string) {

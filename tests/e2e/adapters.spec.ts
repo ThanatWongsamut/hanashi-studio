@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { adapterKinds, type AdapterKind } from '@hanashi/contracts';
+import { portraitPrompt } from '@hanashi/domain';
 import { test, picture, upload, visitPhone, fits } from './fixture.ts';
 
 async function addNode(page: Page, kind: AdapterKind) {
@@ -212,8 +213,189 @@ async function addTwoGuides(page: Page) {
   await page.setInputFiles('#file-clothing', picture);
   await expect(page.locator('#adapter-clothing img')).toBeVisible();
   await page.fill('#background', 'White coffee bar');
-  await expect(page.locator('#render')).toBeEnabled();
 }
+
+for (const device of ['desktop', 'phone']) {
+  test(
+    device + ' copies the café prompt only after resolving the workflow, even offline',
+    async ({ studio: page }) => {
+      if (device === 'phone') await visitPhone(page);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route('**/api/renderer?guide=1', async (route) => {
+        await gate;
+        await route.fulfill({ json: { state: 'offline', multiReference: true } });
+      });
+      try {
+        await addTwoGuides(page);
+        await expect(page.locator('#h3Help')).toContainText('Checking');
+        await expect(page.locator('#render')).toBeDisabled();
+        await expect(page.locator('#copyLook')).toBeDisabled();
+      } finally {
+        release();
+      }
+      await expect(page.locator('#h3Help')).toContainText('offline');
+      await page.click('#copyLook');
+      await expect(page.locator('#copyLook')).toHaveText('Copied');
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      expect(copied).toContain('clothing from <Picture 3>');
+      await page.unroute('**/api/renderer?guide=1');
+      await page.click('#recheck');
+      const posted = page.waitForRequest('**/api/jobs');
+      await page.click('#render');
+      expect(copied).toBe(portraitPrompt((await posted).postDataJSON().change));
+      await expect(page.locator('#useLook')).toBeVisible();
+    }
+  );
+
+  test(
+    device + ' recovers the same café preview after download and decode failures',
+    async ({ studio: page }) => {
+      if (device === 'phone') await visitPhone(page);
+      await addTwoGuides(page);
+      let submissions = 0;
+      const downloads: string[] = [];
+      page.on('request', (request) => {
+        if (request.method() === 'POST' && request.url().endsWith('/api/jobs')) submissions++;
+      });
+      await page.route(/\/api\/jobs\/ep-[^/]+$/, async (route) => {
+        const response = await route.fetch();
+        const status = await response.json();
+        if (status.state === 'done' && status.preview) {
+          downloads.push(route.request().url());
+          if (downloads.length === 1) return route.abort('connectionreset');
+          if (downloads.length === 2)
+            return route.fulfill({ json: { ...status, preview: 'data:image/png;base64,YmFk' } });
+        }
+        await route.fulfill({ response });
+      });
+      await page.click('#render');
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        await expect(page.locator('#editError')).toBeVisible();
+        await expect(page.locator('#retryCompatible, #useLook, #render')).toHaveCount(0);
+        await expect(page.locator('#retryPreview')).toBeEnabled();
+        await expectReachable(page, '#retryPreview');
+        expect(downloads).toHaveLength(attempt);
+        await page.click('#retryPreview');
+      }
+      await expect(page.locator('#lookCanvas')).toBeVisible();
+      await expect(page.locator('#editError, #retryPreview')).toHaveCount(0);
+      expect(downloads).toHaveLength(3);
+      expect(new Set(downloads).size).toBe(1);
+      expect(submissions).toBe(1);
+      await page.click('#copyLook');
+      await expect(page.locator('#copyLook')).toHaveText('Copied');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('<Picture 3>');
+      await page.click('#useLook');
+      await expect(page.locator('#toast')).toHaveText('Character look updated');
+      await page.reload();
+      await page.click('#workflowLink');
+      await expect(page.locator('#background')).toHaveValue('White coffee bar');
+      await expect(page.locator('#retryPreview, #useLook')).toHaveCount(0);
+      expect(submissions).toBe(1);
+    }
+  );
+
+  test(
+    device + ' keeps a completed preview usable when an import cannot be decoded',
+    async ({ studio: page }) => {
+      if (device === 'phone') await visitPhone(page);
+      await addTwoGuides(page);
+      await page.click('#render');
+      await expect(page.locator('#lookCanvas')).toBeVisible();
+      const snapshot = () =>
+        page.locator('#lookCanvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+      const before = await snapshot();
+      await page.setInputFiles('#lookFile', {
+        name: 'corrupt.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from('corrupt'),
+      });
+      await expect(page.locator('#editError')).toContainText('could not be read');
+      await expect(page.locator('#useLook')).toBeEnabled();
+      await expect(page.locator('#retryCompatible, #retryPreview, #render')).toHaveCount(0);
+      expect((await snapshot()) === before).toBe(true);
+      await page.click('#useLook');
+      await expect(page.locator('#toast')).toHaveText('Character look updated');
+    }
+  );
+}
+
+test('the editor never guesses the workflow after a failed capability check', async ({
+  studio: page,
+}) => {
+  await page.route('**/api/renderer?guide=1', (route) => route.abort());
+  await addTwoGuides(page);
+  await expect(page.locator('#recheck')).toBeVisible();
+  await expect(page.locator('#copyLook')).toBeDisabled();
+  await expect(page.locator('#render')).toBeDisabled();
+  await page.unroute('**/api/renderer?guide=1');
+  await page.click('#recheck');
+  await expect(page.locator('#copyLook')).toBeEnabled();
+  await expect(page.locator('#render')).toBeEnabled();
+});
+
+test('a new draft forgets the old job and a connection error never offers paired edits', async ({
+  studio: page,
+}) => {
+  await addTwoGuides(page);
+  let posts = 0;
+  const id = 'ep-1700000000000-00223344';
+  await page.route('**/api/jobs', (route) => {
+    posts++;
+    return posts === 1 ? route.fulfill({ json: { id } }) : route.abort();
+  });
+  await page.route('**/api/jobs/' + id + '/events', (route) =>
+    route.fulfill({
+      contentType: 'text/event-stream',
+      body: 'data: {"state":"done","message":"Rendered"}\n\n',
+    })
+  );
+  await page.route('**/api/jobs/' + id, (route) => route.abort());
+  await page.click('#render');
+  await expect(page.locator('#retryPreview')).toBeEnabled();
+  await page.fill('#background', 'Different café');
+  await expect(page.locator('#retryPreview, #editError')).toHaveCount(0);
+  await page.click('#render');
+  await expect(page.locator('#editError')).toBeVisible();
+  await expect(page.locator('#retryCompatible, #retryPreview, #useLook')).toHaveCount(0);
+  expect(posts).toBe(2);
+});
+
+test('manual node positions survive preview and draft resizing until Reset layout', async ({
+  studio: page,
+}) => {
+  await page.click('#workflowLink');
+  await page.fill('#background', 'White café');
+  const head = page.locator('#identityNode .nodeHead');
+  const position = () =>
+    head.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const board = document.getElementById('board')!.getBoundingClientRect();
+      return [Math.round(box.x - board.x), Math.round(box.y - board.y)];
+    });
+  await expect(head).toBeVisible();
+  const original = await position();
+  const pos = (await head.boundingBox())!;
+  await page.mouse.move(pos.x + 22, pos.y + 16);
+  await page.mouse.down();
+  await page.mouse.move(pos.x + 60, pos.y + 30, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await position())[0]).toBeGreaterThan(original[0] + 25);
+  const moved = await position();
+  await page.click('#render');
+  await expect(page.locator('#lookCanvas')).toBeVisible();
+  await expect.poll(position).toEqual(moved);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.fill('#background', 'Another café');
+  await expect(page.locator('#lookCanvas')).toHaveCount(0);
+  await expect.poll(position).toEqual(moved);
+  await page.click('#resetNodes');
+  await expect.poll(position).toEqual(original);
+});
+
 test('a paired-only renderer keeps both guides, shows only the finished result and clears it on edit', async ({
   studio: page,
 }) => {
@@ -259,7 +441,11 @@ test('a native error offers an explicit compatibility retry without resubmitting
       contentType: 'text/event-stream',
       body:
         'data: ' +
-        JSON.stringify({ state: 'error', message: 'Failed to render this portrait.' }) +
+        JSON.stringify({
+          state: 'error',
+          message: 'Failed to render this portrait.',
+          renderRejected: true,
+        }) +
         '\n\n',
     })
   );

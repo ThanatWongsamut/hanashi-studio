@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createComfyUI } from '@hanashi/providers/comfyui';
+import { RenderRejected } from '@hanashi/providers';
 import { tempDir } from './helpers.ts';
 
 const image = (title: string) => ({
@@ -189,6 +190,27 @@ test('only directly wired H3 pairs expand, incompatible workflows keep ordinary 
   assert.equal(prompts.length, 1);
 });
 
+test('shared guide images and masks keep their original connections in paired mode', async (t) => {
+  const { fetchImpl, uploads, prompts } = fakeQueue();
+  const { write, edit, supportsMultiReference } = await setup(t, fetchImpl);
+  for (const consumer of [
+    { class_type: 'SetLatentNoiseMask', inputs: { mask: ['1', 1] } },
+    { class_type: 'ImageScale', inputs: { image: ['1', 0] } },
+  ]) {
+    await write({ ...extensible, 6: consumer }, true);
+    assert.equal(await supportsMultiReference?.(), false);
+    const before = uploads.length;
+    await assert.rejects(
+      edit({ ...renderInput, guides: [Buffer.from('hair'), Buffer.from('shirt')] }),
+      /compatibility/
+    );
+    assert.equal(uploads.length, before);
+    await edit({ ...renderInput, guide: Buffer.from('shirt') });
+    assert.deepEqual(prompts.at(-1)?.[6].inputs, consumer.inputs);
+  }
+  assert.deepEqual(uploads, ['base', 'shirt', 'base', 'shirt']);
+});
+
 test('a swapped or repeated H3 identity input cannot fall back to editing the wrong portrait', async (t) => {
   const { fetchImpl, uploads } = fakeQueue();
   const { write, edit, rendererState } = await setup(t, fetchImpl);
@@ -263,6 +285,46 @@ test('a failed renderer status never exposes an intermediate file as the preview
   await write(extensible, true);
   await assert.rejects(
     edit({ ...renderInput, guides: [Buffer.from('hair'), Buffer.from('shirt')] }),
-    /could not finish/
+    (error) => error instanceof RenderRejected && /could not finish/.test(error.message)
   );
+});
+
+test('a transient download failure retries the finished file without resubmitting the graph', async (t) => {
+  const { fetchImpl, prompts, uploads } = fakeQueue();
+  const downloads: string[] = [];
+  const { write, edit } = await setup(t, async (url, options) => {
+    if (new URL(url).pathname === '/view') {
+      downloads.push(url);
+      if (downloads.length === 1) return new Response(null, { status: 503 });
+    }
+    return fetchImpl(url, options);
+  });
+  await write(extensible, true);
+  const result = await edit({ ...renderInput, guides: [Buffer.from('hair'), Buffer.from('shirt')] });
+  assert.equal(result, 'data:image/png;base64,cmVuZGVy');
+  assert.equal(downloads.length, 2);
+  assert.equal(downloads[0], downloads[1]);
+  assert.deepEqual(uploads, ['base', 'hair', 'shirt']);
+  assert.equal(prompts.length, 1);
+});
+
+test('only a definite submission rejection flags the edit for compatibility mode', async (t) => {
+  const { fetchImpl, prompts } = fakeQueue();
+  let reject = true;
+  const { write, edit } = await setup(t, async (url, options) => {
+    const path = new URL(url).pathname;
+    if (reject && path === '/prompt') return new Response(null, { status: 400 });
+    if (path === '/view') return new Response(null, { status: 503 });
+    return fetchImpl(url, options);
+  });
+  await write(extensible, true);
+  const input = { ...renderInput, guides: [Buffer.from('hair'), Buffer.from('shirt')] };
+  await assert.rejects(edit(input), RenderRejected);
+  reject = false;
+  await assert.rejects(
+    edit(input),
+    (error) =>
+      error instanceof Error && !(error instanceof RenderRejected) && error.message.includes('503')
+  );
+  assert.equal(prompts.length, 1);
 });

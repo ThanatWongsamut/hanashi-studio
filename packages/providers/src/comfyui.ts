@@ -6,7 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { maxGuides } from '@hanashi/contracts';
 import { portraitPrompt } from '@hanashi/domain';
-import type { Renderer, RenderInput, RenderReceipt } from './types.ts';
+import { RenderRejected, type Renderer, type RenderInput, type RenderReceipt } from './types.ts';
 
 const graphSchema = z.record(
   z.string(),
@@ -56,6 +56,14 @@ function checkNativeInputs(graph: Graph, files: Node[], prompt: { node: Node; ke
   // A reversed or duplicated direct input would also edit the wrong picture in paired mode.
   if (sources.some((source, i) => source !== files[i]))
     throw Error('Connect the base portrait to picture 1 and the guide to picture 2.');
+  // Only the encoder input is cloned. Another consumer (including the mask
+  // output) would silently keep using the first guide for the entire edit.
+  for (const consumer of Object.values(graph)) {
+    for (const [input, link] of Object.entries(consumer.inputs)) {
+      if (consumer === node && input === 'images.image_2') continue;
+      if (Array.isArray(link) && link.length === 2 && graph[link[0]] === files[1]) return false;
+    }
+  }
   return Object.keys(node.inputs).filter((name) => name.startsWith('images.')).length === 2;
 }
 
@@ -146,6 +154,8 @@ export function createComfyUI({
       signal.throwIfAborted();
       throw Error('Cannot reach the image renderer. Check the connection and try again.');
     });
+    if (path === '/prompt' && (res.status === 400 || res.status === 422))
+      throw new RenderRejected('The image renderer did not accept the workflow.');
     if (!res.ok)
       throw Error('The image renderer returned ' + res.status + '. Check your workflow and models.');
     return res;
@@ -164,7 +174,8 @@ export function createComfyUI({
     if (guides) {
       if (guide || vary || guides.length < 2 || guides.length > maxGuides)
         throw Error('Invalid set of reference images.');
-      if (!native) throw Error('This workflow needs separate edits. Try compatibility mode.');
+      if (!native)
+        throw new RenderRejected('This workflow needs separate edits. Try compatibility mode.');
       addGuides(graph, files, prompt.node, guides.length);
     }
     const pictures = [image, ...(guides ?? (guide ? [guide] : []))];
@@ -214,14 +225,21 @@ export function createComfyUI({
       const state = historySchema.parse(await response.json())[promptId];
       if (!state) continue;
       const file = z.object({ images: z.array(imageSchema).min(1) }).safeParse(state.outputs?.[output]);
-      if (!file.success || state.status?.status_str === 'error')
-        throw Error('The renderer could not finish this portrait.');
+      if (state.status?.status_str === 'error')
+        throw new RenderRejected('The renderer could not finish this portrait.');
+      if (!file.success) throw Error('The renderer did not return a finished portrait.');
       const image = file.data.images[0];
       const query = new URLSearchParams({ filename: image.filename });
       if (image.subfolder) query.set('subfolder', image.subfolder);
       if (image.type) query.set('type', image.type);
-      const rendered = await request(signal, '/view?' + query);
-      return 'data:image/png;base64,' + Buffer.from(await rendered.arrayBuffer()).toString('base64');
+      // History already identifies the finished file. A transient download
+      // failure can safely retry that GET once without submitting the graph.
+      const download = async () => (await request(signal, '/view?' + query)).arrayBuffer();
+      const bytes = await download().catch(async () => {
+        await sleep(pollMs, null, { signal });
+        return download();
+      });
+      return 'data:image/png;base64,' + Buffer.from(bytes).toString('base64');
     }
     throw Error('The renderer is still busy. Check the queue before trying again.');
   }

@@ -1,8 +1,11 @@
 import { test, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
+import { crc32, deflateSync } from 'node:zlib';
 import { adapterKinds, adapterListSchema, type LookAdapter } from '@hanashi/contracts';
 import { adapters, copyablePlan, guideFor, planLook, selectedInputs } from '@hanashi/domain';
+import { RenderRejected } from '@hanashi/providers';
+import { decodePng } from '../apps/api/src/storage/artifacts.ts';
 import { png, start } from './studio.ts';
 
 const coat: LookAdapter = {
@@ -169,6 +172,26 @@ test('native prompts have stable picture roles regardless of node order or hidde
   expect(planLook(look, undefined, [cut, { ...shirt, image: undefined }]).native).toBeUndefined();
 });
 
+test('global text follows the general reference when hair takes the second picture slot', () => {
+  const look = {
+    clothing: 'Match the collar of <Picture 2>',
+    details: 'Use the piping in <Picture 2> and preserve <Picture 1>. See <Picture 2>.',
+  };
+  const cut: LookAdapter = { ...hair, mode: 'both', text: 'Fringe from <Picture 2>', image: 'cut' };
+  const lighting: LookAdapter = { ...hair, kind: 'lighting', text: 'Light as in <Picture 2>' };
+  const plan = planLook(look, guideFor(9, 'shirt'), [cut, lighting]);
+  expect(plan.native?.guides).toEqual(['cut', 'shirt']);
+  expect(plan.native?.change).toContain('Match the collar of <Picture 3>');
+  expect(plan.native?.change).toContain('Fringe from <Picture 2>');
+  expect(plan.native?.change).toContain('Light as in <Picture 3>');
+  expect(plan.native?.change).toContain(
+    'piping in <Picture 3> and preserve <Picture 1>. See <Picture 3>'
+  );
+  expect(plan.passes[0].change).toContain('piping in <Picture 2>');
+  expect(plan.passes[0].change).not.toContain('<Picture 3>');
+  expect(look.details).toContain('piping in <Picture 2>');
+});
+
 test('a sheet pose keeps priority with eight guides and input roles stay aligned', () => {
   const nodes = adapterKinds.map((kind): LookAdapter => ({ ...scene, kind, image: kind }));
   const pose = guideFor(32, 'pose');
@@ -191,6 +214,75 @@ test('a sheet pose keeps priority with eight guides and input roles stay aligned
   const replaced = planLook({}, guideFor(9, 'stale'), nodes);
   expect(replaced.native?.guides).toHaveLength(7);
   expect(replaced.native?.guides).not.toContain('stale');
+});
+
+test('guided editing reports workflow support even when the renderer is offline', async (t) => {
+  const { get } = await start(t, {
+    renderer: { rendererState: async () => 'offline', supportsMultiReference: async () => true },
+  });
+  expect(await (await get('/api/renderer?guide=1')).json()).toEqual({
+    state: 'offline',
+    multiReference: true,
+  });
+  expect(await (await get('/api/renderer')).json()).toEqual({ state: 'offline' });
+});
+
+test('incomplete or damaged PNGs never enter the render queue, including the last guide', async (t) => {
+  let calls = 0;
+  const { send } = await start(t, {
+    renderer: {
+      supportsMultiReference: async () => true,
+      edit: async () => {
+        calls++;
+        return png;
+      },
+    },
+  });
+  const image = Buffer.from(png.split(',')[1], 'base64');
+  const damaged = Buffer.from(image);
+  damaged[41] ^= 1; // Corrupt the first byte of the IDAT stream.
+  const badStream = Buffer.from(damaged);
+  const checksum = 41 + image.readUInt32BE(33);
+  badStream.writeUInt32BE(crc32(badStream.subarray(37, checksum)), checksum);
+  for (const bytes of [
+    image.subarray(0, 33),
+    image.subarray(0, -12),
+    Buffer.concat([image.subarray(0, 33), image.subarray(-12)]),
+    damaged,
+    badStream,
+  ]) {
+    const broken = 'data:image/png;base64,' + bytes.toString('base64');
+    const body = { action: 'edit', image: png, change: 'A white café', guides: [png, broken] };
+    expect((await send('/api/jobs', body)).status).toBe(400);
+  }
+  expect(calls).toBe(0);
+});
+
+test('split PNG data must contain exactly the scanlines declared by the image header', () => {
+  // The shared 1×1 grayscale and alpha PNG has one filter byte and two samples.
+  const sample = Buffer.from(png.split(',')[1], 'base64');
+  function chunk(data: Buffer) {
+    const bytes = Buffer.alloc(data.length + 12);
+    bytes.writeUInt32BE(data.length);
+    bytes.write('IDAT', 4);
+    data.copy(bytes, 8);
+    bytes.writeUInt32BE(crc32(bytes.subarray(4, -4)), bytes.length - 4);
+    return bytes;
+  }
+  function split(row: number[]) {
+    const compressed = deflateSync(Buffer.from(row));
+    const image = Buffer.concat([
+      sample.subarray(0, 33),
+      chunk(compressed.subarray(0, 2)),
+      chunk(compressed.subarray(2)),
+      sample.subarray(-12),
+    ]);
+    return decodePng('data:image/png;base64,' + image.toString('base64'));
+  }
+  expect(split([0, 0, 255])).toBeInstanceOf(Buffer);
+  expect(() => split([0, 0])).toThrow(/Incomplete PNG/);
+  expect(() => split([0, 0, 255, 0])).toThrow(/Invalid PNG/);
+  expect(() => split([5, 0, 255])).toThrow(/filter/);
 });
 
 test('native edits validate all guides up front and send exactly one fixed request', async (t) => {
@@ -242,7 +334,7 @@ test('a lost capability or a failed native request cannot silently retry or publ
       supportsMultiReference: async () => available,
       edit: async () => {
         calls++;
-        throw Error('Failed native render');
+        throw new RenderRejected('Failed native render');
       },
     },
   });
@@ -253,7 +345,28 @@ test('a lost capability or a failed native request cannot silently retry or publ
     ).json();
     const result = await finish(id);
     expect(result.state).toBe('error');
+    expect(result.renderRejected).toBe(true);
     expect(result).not.toHaveProperty('preview');
     expect(calls).toBe(ready ? 1 : 0);
+  }
+});
+
+test('ambiguous transport and preview storage failures do not invite another render', async (t) => {
+  const { send, finish } = await start(t, {
+    renderer: {
+      supportsMultiReference: async () => true,
+      edit: async ({ change }) => {
+        if (change === 'transport') throw Error('Cannot reach the renderer.');
+        return 'data:image/png;base64,YmFk';
+      },
+    },
+  });
+  for (const change of ['transport', 'invalid output']) {
+    const request = { action: 'edit', image: png, guides: [png, png], change };
+    const { id } = await (await send('/api/jobs', request)).json();
+    const status = await finish(id);
+    expect(status.state).toBe('error');
+    expect(status).not.toHaveProperty('renderRejected');
+    expect(status).not.toHaveProperty('preview');
   }
 });

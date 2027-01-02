@@ -242,7 +242,7 @@ function DesktopGraph({ reset, classes }: { reset: number; classes: string }) {
   const order = adapters.map((node) => node.kind).join(',');
   useLayoutEffect(() => {
     move({});
-  }, [reset, width, order]);
+  }, [reset, order]);
   const { nodes, height } = useMemo(
     () => layoutNodes(width, order ? (order.split(',') as AdapterKind[]) : [], sizes, moved, preview),
     [width, sizes, moved, order, preview]

@@ -19,6 +19,14 @@ export function report(error: unknown) {
   useFeedback.setState({ error: typeof error === 'string' ? error : messageOf(error) });
 }
 
+export class JobFailed extends Error {
+  readonly status: JobStatus;
+  constructor(status: JobStatus) {
+    super(status.message);
+    this.status = status;
+  }
+}
+
 function follow(id: string, action: Progress['action']) {
   if (action === 'script') sessionStorage.activeScript = id;
   return new Promise<JobStatus>((resolve, reject) => {
@@ -28,9 +36,9 @@ function follow(id: string, action: Progress['action']) {
         const stopping = useFeedback.getState().progress?.stopping;
         useFeedback.setState({ progress: { action, id, message: status.message, stopping } });
         if (status.state === 'done') {
-          if (action === 'edit') api('jobs/' + id, jobStatus).then(resolve, reject);
+          if (action === 'edit' && !status.preview) api('jobs/' + id, jobStatus).then(resolve, reject);
           else resolve(status);
-        } else if (status.state === 'error' || status.state === 'paused') reject(Error(status.message));
+        } else if (status.state === 'error' || status.state === 'paused') reject(new JobFailed(status));
       },
       reject
     );
@@ -39,12 +47,19 @@ function follow(id: string, action: Progress['action']) {
     useFeedback.setState({ progress: undefined });
   });
 }
-export async function runJob(input: Exclude<JobInput, { action: 'references' }>) {
+export function resumeEdit(id: string) {
+  return follow(id, 'edit');
+}
+export async function runJob(
+  input: Exclude<JobInput, { action: 'references' }>,
+  onSubmitted?: (id: string) => void
+) {
   const action = input.action;
   const message = action === 'script' ? 'Writing your story…' : 'Preparing your portrait…';
   useFeedback.setState({ progress: { action, message } });
   try {
     const { id } = await api('jobs', jobCreated, input);
+    onSubmitted?.(id);
     const status = await follow(id, action);
     return { ...status, id };
   } finally {
