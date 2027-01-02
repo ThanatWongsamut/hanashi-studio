@@ -5,8 +5,17 @@ import { isEpisodeId } from '../storage/episodes.ts';
 const missing = (reply: FastifyReply) => reply.code(404).send({ error: 'Episode not found.' });
 type EpisodeRoute = { Params: { id: string } };
 
-export function studioRoutes(app: FastifyInstance, { writer, renderer, episodes }: Collaborators) {
+export function studioRoutes(
+  app: FastifyInstance,
+  { writer, renderer, episodes, files }: Collaborators
+) {
   let signingIn = false;
+  app.get('/api/default-portrait', async (req, reply) => {
+    if (req.headers['x-studio'] !== 'hanashi') return reply.code(403).send({ error: 'Studio only.' });
+    const image = await files.defaultPortrait();
+    if (!image) return reply.code(204).send();
+    return reply.type('image/png').send(image);
+  });
   app.get('/api/status', async () => ({ account: signingIn ? 'pending' : await writer.account() }));
   app.post('/api/login', async () => {
     if (!signingIn) {

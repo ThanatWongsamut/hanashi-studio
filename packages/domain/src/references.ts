@@ -2,7 +2,7 @@
 export const views: Record<number, [string, string]> = {
   15: [
     'Neutral master',
-    'seated facing the lens directly, relaxed shoulders, calm neutral expression and closed lips',
+    'Face the lens directly with relaxed shoulders, a calm neutral expression and closed lips',
   ],
   0: ['Front', 'neutral, facing straight into the camera'],
   1: ['Left 45°', 'neutral, turned 45 degrees toward the left side of the frame'],
@@ -22,7 +22,10 @@ export const views: Record<number, [string, string]> = {
   4: ['Shy smile', 'looking down with a shy smile'],
   5: ['Surprised', 'surprised, eyebrows raised, lips slightly parted'],
   24: ['Thinking', 'thinking, gaze just off camera and slightly raised brow'],
-  25: ['Disappointed', 'slightly downcast eyes with subtly lowered lip corners'],
+  25: [
+    'Disappointed',
+    'visibly disappointed, eyes looking down, brows pinched slightly upward in the middle, closed lips turned down at both corners, no smile',
+  ],
   26: ['Worried', 'worried, brows gently drawn together, lips slightly pressed'],
   27: ['Relieved', 'relieved, softened eyes and a small smile after exhaling'],
   28: ['Playful', 'playful, one eyebrow lifted and an asymmetric smile'],
@@ -118,17 +121,27 @@ export const planBatch = (slots: readonly (string | null | undefined)[], all = f
 export function requestFor(index: number) {
   const section = sectionFor(index);
   if (!section || section.guide) throw Error('Choose a character view.');
-  const framing =
-    index === 15 || section.tall
-      ? section.id === 1
-        ? 'Full length, entire head and shoes visible, arms relaxed'
-        : 'Waist-up seated shot with whole head, shoulders and elbows visible'
-      : 'Chest-up portrait including head, shoulders and upper chest';
+  const fullBody = section.id === 1;
+  const waistUp = index === 15 || (section.tall && !fullBody);
+  const framing = fullBody
+    ? 'Full length, entire head and shoes visible, arms relaxed, dark trousers.'
+    : waistUp
+      ? 'Waist-up portrait with the whole head, shoulders and elbows visible. End the frame at the waistband. Keep chairs, knees and legs out of frame.'
+      : 'Chest-up portrait including head, shoulders and upper chest.';
   const purpose = section.id === 4 ? 'Face directly forward with a subtle expression. ' : '';
+  if (index === 21) {
+    return [
+      'Rear view only. Move the camera 180 degrees around the woman in <Picture 1>, directly behind her. She sits facing away. Only the back of her head, shoulders and torso are visible. Her face is completely hidden.',
+      framing,
+      'Match her hair length, color and texture from behind. Preserve the hairstyle with any loose front strands hidden on the far side of her head.',
+      'Plain light gray opaque crew-neck shirt. Soft even studio lighting, simple warm gray background. One realistic photograph.',
+    ].join(' ');
+  }
   return [
-    framing + '.',
-    purpose + views[index][1] + '.',
-    'Same adult woman as <Picture 1>, preserve her facial proportions, hairline, hair color and natural skin texture. Keep hair clear of the face. Plain light gray opaque crew-neck shirt, dark trousers, no jewelry or elaborate makeup.',
+    'Preserve the exact hairstyle in <Picture 1>, including the part, hair color and any loose front strands falling across the forehead and bridge of the nose. Keep those strands in place.',
+    framing,
+    purpose + views[index][1].replace(/^./, (first) => first.toUpperCase()) + '.',
+    'Keep the same facial proportions, hairline and natural skin texture. Plain light gray opaque crew-neck shirt, no jewelry or elaborate makeup.',
     'Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text.',
   ].join(' ');
 }

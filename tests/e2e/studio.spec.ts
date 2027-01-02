@@ -388,3 +388,45 @@ test('the reader and JSON download accept an early saved episode without restori
   await page.click('#studioLink');
   await expect(page.getByText('Relationship', { exact: true })).toHaveCount(0);
 });
+
+test('a library portrait starts with a separate sheet and a saved sample still wins on reload', async ({
+  page,
+}) => {
+  const body = await readFile(upload);
+  let requests = 0;
+  await page.route('**/api/default-portrait', (route) => {
+    requests++;
+    return route.fulfill({ contentType: 'image/png', body });
+  });
+  await page.goto('/');
+  await openSheet(page);
+  await expect(page.locator('#countRefs')).toHaveText('0 / 32 ready');
+  await page.click('#closeSheet');
+  await visitPhone(page);
+  await page.click('#adjust');
+  await page.click('#sample');
+  await page.click('#apply');
+  await expect(page.locator('#editor')).toBeHidden();
+  const beforeReload = requests;
+  await page.reload();
+  await openSheet(page);
+  await expect(page.locator('#countRefs')).toHaveText('10 / 32 ready');
+  expect(requests).toBe(beforeReload);
+});
+
+test('an unreadable library PNG falls back to Yui without saving over the next startup', async ({
+  page,
+}) => {
+  const body = await readFile(upload);
+  let damaged = true;
+  await page.route('**/api/default-portrait', (route) =>
+    route.fulfill({ contentType: 'image/png', body: damaged ? body.subarray(0, 33) : body })
+  );
+  await page.goto('/');
+  await openSheet(page);
+  await expect(page.locator('#countRefs')).toHaveText('10 / 32 ready');
+  damaged = false;
+  await page.reload();
+  await openSheet(page);
+  await expect(page.locator('#countRefs')).toHaveText('0 / 32 ready');
+});

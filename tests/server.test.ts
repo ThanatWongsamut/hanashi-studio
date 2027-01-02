@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { readdir, readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readdir, readFile, mkdir, truncate, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { RenderInput } from '@hanashi/providers';
 import { openDatabase } from '@hanashi/database';
@@ -51,6 +51,36 @@ test('local server exposes browser assets and preserves the old sample URL', asy
   assert.deepEqual(await (await get('/api/renderer?guide=1')).json(), { state: 'missing' });
   assert.deepEqual(await (await get('/api/renderer')).json(), { state: 'ready' });
 });
+test('only Studio can request the optional library portrait and it is independent of Yui', async (t) => {
+  const home = await tempDir(t);
+  const { get, send } = await start(t, { home });
+  const path = '/api/default-portrait';
+  const request = () => send(path, null, 'GET');
+  assert.equal((await request()).status, 204);
+  const file = join(home, 'data', 'default-portrait.png');
+  await writeFile(file, 'invalid');
+  assert.equal((await request()).status, 400);
+  const photo = await readFile('apps/web/public/assets/yui-master.png');
+  const tooWide = Buffer.from(photo);
+  tooWide.writeUInt32BE(4097, 16);
+  await writeFile(file, tooWide);
+  assert.equal((await request()).status, 400);
+  await writeFile(file, photo);
+  await truncate(file, 20 * 1024 * 1024 + 1);
+  assert.equal((await request()).status, 400);
+  await writeFile(file, photo);
+  assert.equal((await get(path)).status, 403);
+  assert.equal((await get('/data/default-portrait.png')).status, 404);
+  const response = await request();
+  assert.equal(response.headers.get('content-type'), 'image/png');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), photo);
+  assert.deepEqual(
+    Buffer.from(await (await get('/yui.png')).arrayBuffer()),
+    Buffer.from(png.split(',')[1], 'base64')
+  );
+});
+
 test('a new checkout lists an empty library and saves exactly the applied preview on the first script', async (t) => {
   const { directory, get, send, finish } = await start(t, {
     writer: {

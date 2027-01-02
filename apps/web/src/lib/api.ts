@@ -6,6 +6,13 @@ export const client = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 0 } },
 });
 
+export async function defaultPortrait(): Promise<Blob | null> {
+  const response = await fetch('/api/default-portrait', { headers: { 'X-Studio': 'hanashi' } });
+  if (response.status === 204) return null;
+  if (!response.ok) throw Error('Cannot load the library portrait.');
+  return response.blob();
+}
+
 export async function api<T>(
   path: string,
   schema: z.ZodType<T>,

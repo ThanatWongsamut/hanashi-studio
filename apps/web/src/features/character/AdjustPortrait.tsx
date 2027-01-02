@@ -14,6 +14,7 @@ const controls = [
 
 export function AdjustPortrait({ original, onClose }: { original: Portrait; onClose: () => void }) {
   const [draft, set] = useState(original);
+  const [loadingSample, setLoadingSample] = useState(false);
   const { base, source, adjustments } = draft;
   const target = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number; a: number; b: number } | null>(null);
@@ -24,6 +25,16 @@ export function AdjustPortrait({ original, onClose }: { original: Portrait; onCl
   }, [source, adjustments]);
   function originalImage(next: HTMLImageElement) {
     set({ base: next, source: next, adjustments: initialCrop(next), look: {} });
+  }
+  async function loadSample() {
+    setLoadingSample(true);
+    try {
+      originalImage(await load('/yui.png'));
+    } catch {
+      notify('Could not load the sample portrait.');
+    } finally {
+      setLoadingSample(false);
+    }
   }
   async function apply() {
     const reset = source === base || base !== original.base;
@@ -93,14 +104,14 @@ export function AdjustPortrait({ original, onClose }: { original: Portrait; onCl
         ))}
       </div>
       <div className="row">
-        <Button variant="plain" id="base" onClick={() => originalImage(base)}>
+        <Button variant="plain" id="base" disabled={loadingSample} onClick={() => originalImage(base)}>
           Use original
         </Button>
-        <Button variant="plain" id="sample" onClick={async () => originalImage(await load('/yui.png'))}>
-          Load sample
+        <Button variant="plain" id="sample" disabled={loadingSample} onClick={loadSample}>
+          {loadingSample ? 'Loading…' : 'Load sample'}
         </Button>
       </div>
-      <Button variant="primary" id="apply" onClick={apply}>
+      <Button variant="primary" id="apply" disabled={loadingSample} onClick={apply}>
         Apply changes
       </Button>
     </Modal>
