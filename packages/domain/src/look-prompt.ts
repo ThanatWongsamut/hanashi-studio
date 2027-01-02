@@ -31,8 +31,15 @@ export const lookKeys: LookKey[] = [
   'details',
 ];
 
-export function lookInstructions(input: Look, guide: Guide | null) {
-  const change = lookKeys
+export function portraitPrompt(change: string) {
+  return (
+    'Preserve the identity, age and facial features of the woman in <Picture 1>. Photorealistic. ' +
+    change
+  );
+}
+
+export function describeLook(input: Look, guide: Guide | null) {
+  return lookKeys
     .map((key) => {
       const value = input[key];
       if (!value) return '';
@@ -52,6 +59,10 @@ export function lookInstructions(input: Look, guide: Guide | null) {
     .filter(Boolean)
     .map((text) => (/[.!?。！？]$/u.test(text) ? text : text + '.'))
     .join(' ');
+}
+
+export function lookInstructions(input: Look, guide: Guide | null) {
+  const change = describeLook(input, guide);
   if (guide)
     return [guide.direction, change, 'Preserve all unspecified details of <Picture 1>.']
       .filter(Boolean)

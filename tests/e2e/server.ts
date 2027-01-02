@@ -47,6 +47,7 @@ const app = await createStudio({
   },
   renderer: {
     rendererState: async () => 'ready',
+    supportsMultiReference: async () => true,
     edit: async ({ signal, id, progress }) => {
       progress('Rendering a test view…');
       await delay(95, null, { signal });

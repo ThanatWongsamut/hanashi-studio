@@ -31,7 +31,13 @@ One local Fastify process serves React and the API at `http://127.0.0.1:8765`. I
 
 [The adapter definitions](../packages/contracts/src/looks.ts) allow one node per feature. [Node state](../apps/web/src/features/character/adapter-state.ts) moves any matching text or general guide into the feature node. Presets live under `look-preset-v1:` keys in IndexedDB, separate from the applied portrait and its sheet. A name identifies a preset within its own category. [The library](../apps/web/src/features/character/NodeLibrary.tsx) updates, restores and deletes these records.
 
-[The planner](../packages/domain/src/adapters.ts) emits one prompt for text-only changes or a list of paired edits. Inactive inputs never enter the plan. [The client](../apps/web/src/features/character/look-request.ts) keeps the original edit body for one pass. Additional guide and prompt pairs go in `extraPasses`. The server validates every image before the first render, reserves the GPU for the whole job and passes each decoded result to the next invocation. Only the last preview is saved. A cancellation or failure interrupts the sequence. Temporary images and uploads can remain in ComfyUI.
+[The planner](../packages/domain/src/adapters.ts) builds a single prompt and ordered guide list for native edits. Only active inputs enter the plan. The portrait is always first. Next comes a connected angle, expression or pose, then hairstyle, clothing, background, accessories, makeup, season and lighting. Absent roles consume no picture number. In the text attached to a feature photo, `<Picture 2>` follows that photo to its assigned slot. In global text it follows the connected general reference when present. Other picture numbers are literal. A text-only edit or a single guide keeps the existing request shape.
+
+[The client](../apps/web/src/features/character/look-request.ts) sends `change` and two to eight `guides` when the renderer advertises `multiReference`. The [provider](../packages/providers/src/comfyui.ts) checks the input links on a trusted paired graph, clones the guide loader for each additional picture and extends the encoder in memory. It preserves the base sizing link and configured seed. Additional consumers of either guide output require paired editing. The local graph determines capability even when the renderer is offline. A native job rejects variation, a singular `guide` or `extraPasses`. Rendering never calls the script writer.
+
+For a renderer without this capability, the client sends the first `guide` and `change` plus `extraPasses` in the original order. Both paths [validate PNG chunks and scanlines](../apps/api/src/storage/png.ts) before reserving the GPU. A single job holds the GPU until completion, failure or cancellation. Only a completed preview is published. Uploaded and intermediate files may remain on the renderer.
+
+Once the image renderer reports a finished file, Studio retries a failed download once using the same file URL. A provider can throw `RenderRejected` for a definite submission rejection or failed execution. The queue sets `renderRejected` on the error status so the editor can offer an explicit paired retry after a native failure. A transport error, a failed download or cancellation never triggers this offer. If the browser loses contact with a submitted job or cannot decode the preview, it keeps the job ID and prompt for the current draft. **Retry preview** reconnects to that job without another submission.
 
 ### Reference batches
 
@@ -62,7 +68,7 @@ Use [api and watchJob](../apps/web/src/lib/api.ts) in browser code. Requests mus
 | --- | --- |
 | `GET /api/status`, `POST /api/login` | Read CLI account state or begin sign-in |
 | `GET /api/default-portrait` | With `X-Studio: hanashi`, read the optional library PNG or receive HTTP 204. A previously saved portrait takes priority in the browser. |
-| `GET /api/renderer` | Check the single-image workflow. Add `?guide=1` for a pair |
+| `GET /api/renderer` | Check the single-image workflow. Add `?guide=1` to check guided editing and optional `multiReference` support |
 | `POST /api/jobs` | Start `script`, `edit`, `references` or a registered action. Returns HTTP 202 and an ID |
 | `GET /api/jobs/:id`, `DELETE /api/jobs/:id` | Read a snapshot or request cancellation |
 | `GET /api/jobs/:id/events` | Receive snapshots over SSE until the job stops working |
@@ -78,7 +84,7 @@ Use [api and watchJob](../apps/web/src/lib/api.ts) in browser code. Requests mus
 
 Append a description to `fields.clothing` in [look-prompt.ts](../packages/domain/src/look-prompt.ts). The first value names the field. Remaining values become preset buttons. Test the composed instructions with and without a connected guide.
 
-To add a node category, update `adapterKinds`, the matching `LookKey`, the slot map in [adapters.ts](../packages/domain/src/adapters.ts), and the icon in [AdapterNode](../apps/web/src/features/character/AdapterNode.tsx). Review the `extraPasses` bound. Cover all input modes, bypass, persistence and the mobile layout in [planner tests](../tests/adapters.test.ts) and [browser tests](../tests/e2e/adapters.spec.ts).
+To add a node category, update `adapterKinds`, the matching `LookKey`, the slot map in [adapters.ts](../packages/domain/src/adapters.ts), and the icon in [AdapterNode](../apps/web/src/features/character/AdapterNode.tsx). Update the native picture order and review the `maxGuides` bound. Cover all input modes, bypass, persistence and the mobile layout in [planner tests](../tests/adapters.test.ts) and [browser tests](../tests/e2e/adapters.spec.ts).
 
 For a new guide allocate an unused ID in [references.ts](../packages/domain/src/references.ts). Add the ID to the appropriate optional section and define the instruction for picture 2. Preserve existing IDs and the 32 core entries. Run `pnpm examples` and review the output.
 

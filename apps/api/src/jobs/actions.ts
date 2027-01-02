@@ -1,5 +1,5 @@
 import { editRequest, optionsSchema, scriptRequest } from '@hanashi/contracts';
-import type { Renderer, Writer, TaskContext } from '@hanashi/providers';
+import { RenderRejected, type Renderer, type Writer, type TaskContext } from '@hanashi/providers';
 import type { EpisodeStore } from '../storage/episodes.ts';
 import { decodePng, type Artifacts } from '../storage/artifacts.ts';
 
@@ -57,9 +57,11 @@ export function createActions({ writer, renderer, episodes, files, extraActions 
   actions.set(
     'edit',
     defineAction({
-      message: 'Sending the portrait to ComfyUI…',
+      message: 'Preparing your portrait…',
       prepare(input) {
         const data = editRequest.parse(input);
+        if (data.guides && !renderer.supportsMultiReference)
+          throw Error('This renderer needs separate edits. Try compatibility mode.');
         // Check every input before reserving the GPU or submitting a paid render.
         const passes = [data, ...(data.extraPasses ?? [])].map((pass) => ({
           change: pass.change,
@@ -67,24 +69,22 @@ export function createActions({ writer, renderer, episodes, files, extraActions 
         }));
         return {
           image: decodePng(data.image),
+          guides: data.guides?.map(decodePng),
           passes,
           vary: data.vary === true,
         };
       },
-      async run(context, { image, passes, vary }) {
+      async run(context, { image, guides, passes, vary }) {
+        if (guides && !(await renderer.supportsMultiReference?.()))
+          throw new RenderRejected('This renderer needs separate edits. Try compatibility mode.');
         let preview = '';
         for (const [index, pass] of passes.entries()) {
           context.signal.throwIfAborted();
           const multi = passes.length > 1;
-          const progress = (message: string) =>
-            context.progress(
-              multi ? 'Pass ' + (index + 1) + ' of ' + passes.length + ' · ' + message : message
-            );
-          if (multi) progress('Sending reference to ComfyUI…');
           preview = await renderer.edit({
             ...context,
             ...pass,
-            progress,
+            guides,
             image,
             vary,
             id: multi ? context.id + '-pass-' + (index + 1) : context.id,

@@ -35,7 +35,7 @@ import {
 const labels = {
   identityNode: { title: 'Base portrait', icon: ScanFace, css: '' },
   refNode: { title: 'Reference', icon: ImagePlus, css: '' },
-  editNode: { title: 'MiniMax H3 Image', icon: WandSparkles, css: 'lookForm' },
+  editNode: { title: 'Look settings', icon: WandSparkles, css: 'lookForm' },
   previewNode: { title: 'Preview', icon: Image, css: 'lookPreview' },
 };
 interface Board {
@@ -133,7 +133,7 @@ function Panel({ kind, ports }: { kind: NodeKey; ports: boolean }) {
             <>
               <Port id="baseIn" input />
               <Port id="refIn" input reference />
-              <Port id="editOut" />
+              {content.previewNode && <Port id="editOut" />}
             </>
           )}
           {kind === 'previewNode' && <Port id="resultIn" input />}
@@ -145,12 +145,13 @@ function Panel({ kind, ports }: { kind: NodeKey; ports: boolean }) {
 }
 
 function DesktopNode({ data }: NodeProps<StudioNode>) {
-  const { adapters } = useContext(FlowContext)!;
+  const { adapters, content } = useContext(FlowContext)!;
+  const preview = !!content.previewNode;
   const kinds = adapters.map((a) => a.kind).join(',');
   const update = useUpdateNodeInternals();
   useLayoutEffect(() => {
     if (data.kind === 'editNode') update('editNode');
-  }, [kinds, data.kind, update]);
+  }, [kinds, data.kind, update, preview]);
   return <Panel kind={data.kind} ports />;
 }
 const nodeTypes = { studio: DesktopNode };
@@ -170,10 +171,8 @@ function wire(
     style: { stroke, strokeWidth: 2 },
   };
 }
-const fixed = [
-  wire('identityNode', 'baseOut', 'editNode', 'baseIn', '#cb714a'),
-  wire('editNode', 'editOut', 'previewNode', 'resultIn', '#6e75af'),
-];
+const identity = wire('identityNode', 'baseOut', 'editNode', 'baseIn', '#cb714a');
+const result = wire('editNode', 'editOut', 'previewNode', 'resultIn', '#6e75af');
 const guide = wire('refNode', 'refOut', 'editNode', 'refIn', '#418a7c');
 
 export function FlowBoard({ reset, ...board }: Board & { reset: number }) {
@@ -189,7 +188,7 @@ export function FlowBoard({ reset, ...board }: Board & { reset: number }) {
             <Panel kind={node.kind} key={node.kind} ports={false} />
           ))}
           <Panel kind="editNode" ports={false} />
-          <Panel kind="previewNode" ports={false} />
+          {board.content.previewNode && <Panel kind="previewNode" ports={false} />}
         </div>
       ) : (
         <DesktopGraph reset={reset} classes={classes} />
@@ -199,7 +198,8 @@ export function FlowBoard({ reset, ...board }: Board & { reset: number }) {
 }
 
 function DesktopGraph({ reset, classes }: { reset: number; classes: string }) {
-  const { linked, setLinked, adapters } = useContext(FlowContext)!;
+  const { linked, setLinked, adapters, content } = useContext(FlowContext)!;
+  const preview = !!content.previewNode;
   const target = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [sizes, measure] = useState<NodeSizes>({});
@@ -242,13 +242,14 @@ function DesktopGraph({ reset, classes }: { reset: number; classes: string }) {
   const order = adapters.map((node) => node.kind).join(',');
   useLayoutEffect(() => {
     move({});
-  }, [reset, width, order]);
+  }, [reset, order]);
   const { nodes, height } = useMemo(
-    () => layoutNodes(width, order ? (order.split(',') as AdapterKind[]) : [], sizes, moved),
-    [width, sizes, moved, order]
+    () => layoutNodes(width, order ? (order.split(',') as AdapterKind[]) : [], sizes, moved, preview),
+    [width, sizes, moved, order, preview]
   );
   const edges = [
-    ...fixed,
+    identity,
+    ...(preview ? [result] : []),
     ...(linked ? [guide] : []),
     ...adapters
       .filter((a) => a.enabled)

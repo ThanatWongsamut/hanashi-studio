@@ -19,7 +19,7 @@ interface Props {
 const setup = {
   missing: 'Add workflows/h3-studio-api.json to generate. Upload or save prompts anytime.',
   invalid: 'Check the single-image H3 graph in docs/guide.md.',
-  offline: 'Start ComfyUI on the GPU machine, then check again.',
+  offline: 'Start the image renderer, then check again.',
   ready: 'H3 connected · Each view starts from the original portrait.',
 };
 export function BatchControls({ base, name, sheet, job, renderer, disabled }: Props) {

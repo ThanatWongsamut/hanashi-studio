@@ -51,24 +51,24 @@
 #lookCanvas {
   border-radius: 12px;
 }
-.lookPreview #h3Help {
-  font-size: 14px;
+#renderStatus:not(:empty),
+#editError {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 12px;
+  font-size: 13px;
+  text-align: center;
   color: #645f54;
-  margin: 8px 0 10px;
-}
-.lookPreview details {
-  margin: 5px 0 0;
-}
-.lookPreview ol {
-  padding-left: 20px;
   overflow-wrap: anywhere;
 }
-.lookPreview li {
-  margin-bottom: 8px;
-}
-#setup summary {
-  color: var(--accent);
-  font-size: 13px;
+#editError {
+  color: #9a3823;
+  background: #fff2ec;
+  padding: 10px 12px;
+  border-radius: 10px;
 }
 .lookForm label.selected {
   color: var(--accent);
@@ -197,6 +197,12 @@
   width: min(1230px, 97vw);
   padding: 20px;
   max-height: 95dvh;
+  scroll-padding-block: 72px 84px;
+}
+@media (min-width: 921px) {
+  #appearance.draftLook {
+    width: min(930px, 97vw);
+  }
 }
 #resetNodes {
   margin-left: auto;
@@ -419,14 +425,8 @@
   font-size: 14px;
   height: 37px;
 }
-#board #h3Help {
-  font-size: 13px;
-}
 #appearance .lookFooter {
   padding-top: 12px;
-}
-#appearance #editError:empty {
-  display: none;
 }
 @media (min-width: 921px) and (max-width: 1110px) {
   #board {
@@ -469,6 +469,7 @@
   #appearance {
     padding: 14px;
     width: min(560px, 96vw);
+    scroll-padding-block: 108px 96px;
   }
   #appearance .lookFooter {
     position: sticky;

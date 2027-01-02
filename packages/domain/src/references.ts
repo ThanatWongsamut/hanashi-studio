@@ -145,9 +145,9 @@ export function requestFor(index: number) {
     'Soft even studio lighting, simple warm gray background. One realistic photograph, no collage, labels or text.',
   ].join(' ');
 }
-export function guideFor(index: number, src: string) {
-  const [label, detail] = views[index];
-  const { guide, id, tall } = sectionFor(index);
+export function guideInstruction(index: number, picture: number) {
+  const detail = views[index][1];
+  const { guide, id } = sectionFor(index);
   const roles: Record<number, string> = {
     0: 'head angle',
     1: 'body proportions and pose',
@@ -155,12 +155,18 @@ export function guideFor(index: number, src: string) {
     4: 'expression',
     5: 'gesture and pose',
   };
-  const role = roles[id];
-  const direction = guide
-    ? 'Use only the ' +
-      detail +
-      ' from <Picture 2>. Ignore the identity and pose of anyone in that picture.'
-    : 'Use <Picture 2> for ' + role + ' only. Show her ' + detail + '.';
+  const tag = '<Picture ' + picture + '>';
+  return guide
+    ? 'Use only the ' + detail + ' from ' + tag + '.'
+    : 'Use ' + tag + ' for ' + roles[id] + ' only. Show her ' + detail + '.';
+}
+
+export function guideFor(index: number, src: string) {
+  const [label, detail] = views[index];
+  const { guide, id, tall } = sectionFor(index);
+  const direction =
+    guideInstruction(index, 2) +
+    (guide ? ' Ignore the identity and pose of anyone in that picture.' : '');
   return {
     index,
     label,

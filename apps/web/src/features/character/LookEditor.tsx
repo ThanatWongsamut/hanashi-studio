@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   Plus,
   Bookmark,
@@ -12,10 +12,10 @@ import {
   X,
 } from 'lucide-react';
 import { planLook, copyablePlan, selectedInputs, adapters, lookKeys, type Look } from '@hanashi/domain';
-import { messageOf, type LookAdapter, type AdapterKind } from '@hanashi/contracts';
+import { messageOf, type JobStatus, type LookAdapter, type AdapterKind } from '@hanashi/contracts';
 import { Icon, Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import { runJob, notify } from '../../lib/feedback.ts';
+import { JobFailed, resumeEdit, runJob, notify } from '../../lib/feedback.ts';
 import { AdapterNode } from './AdapterNode.tsx';
 import { NodeLibrary, type LibraryView } from './NodeLibrary.tsx';
 import { ReferenceSheet } from './ReferenceSheet.tsx';
@@ -28,6 +28,11 @@ import { defaults, draw, imageFormats, load, readPortrait } from './images.ts';
 import { usePortrait, setPortrait, type Portrait } from './portrait.ts';
 import { useRenderer } from './useRenderer.ts';
 
+interface SubmittedEdit {
+  id: string;
+  prompt: string;
+  native: boolean;
+}
 interface Props {
   selected: string;
   portrait: Portrait;
@@ -46,8 +51,11 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
   );
   const [highlight, focus] = useState(selected);
   const [error, report] = useState('');
+  const [offerFallback, setOfferFallback] = useState(false);
+  const [retry, setRetry] = useState<SubmittedEdit>();
+  const revision = useRef(0);
   const [layout, reset] = useState(0);
-  const [candidate, propose] = useState<HTMLImageElement | null>(null);
+  const [candidate, propose] = useState<{ image: HTMLImageElement; prompt?: string } | null>(null);
   const [comparing, compare] = useState(false);
   const [loading, setLoading] = useState(false);
   const upload = useRef<HTMLInputElement>(null);
@@ -55,10 +63,15 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
   const values = draft ?? portrait.look;
   const trimmed: Look = Object.fromEntries(lookKeys.map((key) => [key, values[key]?.trim() || '']));
   const plan = planLook(trimmed, connected, nodes);
-  const instructions = copyablePlan(plan.passes);
-  const paired = !!connected || nodes.some((node) => node.enabled && node.mode !== 'text');
-  const renderer = useRenderer(paired);
-  const multiple = plan.passes.length > 1;
+  const renderer = useRenderer(plan.passes.some((step) => !!step.guide));
+  const paired = { ...plan, native: undefined };
+  const active = renderer.multiReference ? plan : paired;
+  const instructions =
+    candidate?.prompt ??
+    retry?.prompt ??
+    (plan.native && renderer.multiReference === undefined ? '' : copyablePlan(active));
+  const problem =
+    plan.problem || (!instructions ? 'Choose a change or connect a reference to render.' : '');
   function focusAdapter(kind: AdapterKind) {
     expand(kind);
     requestAnimationFrame(() =>
@@ -74,24 +87,30 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
   }
   const crop = { ...portrait.adjustments, fit: true, zoom: 100, x: 0, y: 0 };
   const help = {
-    ready: multiple
-      ? 'ComfyUI applies each image to the previous result. Check the face before applying.'
-      : paired
-        ? 'Render sends the selected base portrait and this reference to ComfyUI.'
-        : 'MiniMax H3 connected. Render sends the selected base portrait and your changes to ComfyUI.',
-    missing: paired
-      ? 'Add the two-picture H3 workflow to render with a guide. You can also copy the prompt and import the result.'
-      : 'MiniMax H3 needs a workflow. You can still copy the prompt and import an edited image.',
-    invalid: paired
-      ? 'Check the two-picture graph and the HANASHI_BASE and HANASHI_GUIDE titles.'
-      : 'The H3 workflow needs a single reference image, a prompt and a Save Image output.',
-    offline: 'ComfyUI is unreachable. Start it on your GPU computer and check the connection.',
+    missing: 'The image renderer needs a workflow. You can still copy the prompt or import an image.',
+    invalid: 'Check the image workflow settings in the studio guide.',
+    offline: 'The image renderer is offline. Start it and check again.',
+    ready: '',
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
+    revision.current++;
     propose(null);
     report('');
     compare(false);
-  }, [master, guide, linked, draft, nodes]);
+    setOfferFallback(false);
+    setRetry(undefined);
+  }, [master, guide, linked, draft, nodes, portrait.base]);
+
+  // Scroll after React mounts the result and measures the resized board.
+  // The comparison controls and any retry action live just above the sticky footer.
+  useLayoutEffect(() => {
+    if (!candidate && !error) return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(error ? 'editError' : 'previewNode');
+      target?.scrollIntoView({ block: 'end' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [candidate, error]);
 
   function choose() {
     const field: Record<string, number> = { background: 11, clothing: 9, hairstyle: 10 };
@@ -102,23 +121,49 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
     if (guide) usePortrait.setState({ linked: enabled });
     else if (enabled) choose();
   }
-  async function render(file?: File) {
+  async function render(file?: File, compatibility = false) {
+    const version = revision.current;
+    const selectedPlan = compatibility ? paired : active;
+    let submitted = file ? undefined : retry;
     setLoading(true);
     report('');
+    setOfferFallback(false);
     try {
-      if (file) propose(await readPortrait(file));
+      let result: HTMLImageElement;
+      if (file) result = await readPortrait(file);
       else {
-        if (plan.problem) throw Error(plan.problem);
-        const result = await runJob(await lookRequest(master ?? portrait.base, plan.passes));
-        if (!result.preview) throw Error('No preview returned.');
-        propose(await load(result.preview));
+        let job: JobStatus;
+        if (submitted) job = await resumeEdit(submitted.id);
+        else {
+          const request = await lookRequest(master ?? portrait.base, selectedPlan);
+          if (version !== revision.current) return;
+          const prompt = copyablePlan(selectedPlan);
+          job = await runJob(request, (id) => {
+            submitted = { id, prompt, native: !!selectedPlan.native };
+          });
+        }
+        if (!job.preview) throw Error('No preview returned.');
+        result = await load(job.preview);
       }
+      if (version !== revision.current) return;
+      // Replace a usable preview only after the new file has decoded.
       compare(false);
-      requestAnimationFrame(() =>
-        document.getElementById('previewNode')?.scrollIntoView({ block: 'nearest' })
-      );
+      setRetry(undefined);
+      propose({ image: result, prompt: submitted?.prompt });
     } catch (e) {
-      report(messageOf(e));
+      if (version !== revision.current) return;
+      if (submitted && !(e instanceof JobFailed)) {
+        // A dropped connection or unreadable preview says nothing about GPU
+        // completion. Keep the original job and its exact prompt for recovery.
+        setRetry(submitted);
+        report('Could not load the preview. Retry to check the same render.');
+      } else {
+        report(messageOf(e));
+        if (e instanceof JobFailed) {
+          setRetry(undefined);
+          setOfferFallback(!!submitted?.native && e.status.renderRejected === true);
+        }
+      }
     } finally {
       setLoading(false);
     }
@@ -128,7 +173,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
     setLoading(true);
     const saved = await setPortrait({
       ...portrait,
-      source: candidate,
+      source: candidate.image,
       adjustments: crop,
       look: trimmed,
       adapters: nodes.map(selectedInputs),
@@ -137,10 +182,13 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
     onClose();
     notify(saved ? 'Character look updated' : 'Preview updated for this session only.');
   }
-  const image = comparing ? portrait.base : (candidate ?? portrait.source);
-  const adjustments = comparing ? { ...defaults, fit: true } : candidate ? crop : portrait.adjustments;
   return (
-    <Modal id="appearance" onDismiss={loading ? undefined : onClose} aria-labelledby="appearanceTitle">
+    <Modal
+      id="appearance"
+      className={candidate ? undefined : 'draftLook'}
+      onDismiss={loading ? undefined : onClose}
+      aria-labelledby="appearanceTitle"
+    >
       <div className="row workflowToolbar">
         <h2 id="appearanceTitle">
           <Icon as={WandSparkles} />
@@ -180,7 +228,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
           identityNode: (
             <>
               <img id="baseThumb" alt="Base portrait" src={(master ?? portrait.base).src} />
-              <small id="baseCaption">Picture 1 · {master ? 'Neutral master' : 'Original'}</small>
+              <small id="baseCaption">{master ? 'Neutral master' : 'Original'}</small>
               {master && (
                 <Button
                   id="resetMaster"
@@ -217,7 +265,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
               )}
               <small id="guideHint">
                 {connected
-                  ? 'Picture 2 · Connected'
+                  ? 'Connected'
                   : guide
                     ? nodes.length
                       ? 'Bypassed'
@@ -242,13 +290,15 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
               prompt={instructions}
             />
           ),
-          previewNode: (
+          previewNode: candidate && (
             <>
-              <PreviewCanvas image={image} adjustments={adjustments} target={preview} />
+              <PreviewCanvas
+                image={comparing ? portrait.base : candidate.image}
+                adjustments={comparing ? { ...defaults, fit: true } : crop}
+                target={preview}
+              />
               <div className="row">
-                <small id="previewLabel">
-                  {comparing ? 'Original' : candidate ? 'New preview' : 'Current portrait'}
-                </small>
+                <small id="previewLabel">{comparing ? 'Original' : 'New preview'}</small>
                 <Button
                   variant="plain"
                   id="compare"
@@ -258,50 +308,6 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
                   {comparing ? 'Back to preview' : 'Show original'}
                 </Button>
               </div>
-              {!!nodes.length && (
-                <div id="passPlan" role="status">
-                  {plan.problem ||
-                    (!plan.passes.length ? (
-                      'No connected edits'
-                    ) : (
-                      <>
-                        <strong>
-                          {plan.passes.length} {multiple ? 'render passes' : 'render pass'}
-                        </strong>
-                        <span>{plan.passes.map((p) => p.label).join(' → ')}</span>
-                      </>
-                    ))}
-                </div>
-              )}
-              <p id="h3Help" aria-live="polite">
-                {renderer.checking ? 'Checking MiniMax H3…' : help[renderer.state ?? 'offline']}
-              </p>
-              <details id="setup">
-                <summary>MiniMax H3 setup</summary>
-                <ol>
-                  <li>Run ComfyUI on the RTX 3090. Load the single-image H3 edit workflow.</li>
-                  <li>
-                    Use one Load Image, a text field set to <code>HANASHI_PROMPT</code>, and Save Image.
-                  </li>
-                  <li>
-                    Export in API format to <code>workflows/h3-studio-api.json</code> in this project.
-                    See docs/guide.md for the GPU connection.
-                  </li>
-                  <li>
-                    For a second reference, export a two-picture graph with Load Image nodes titled
-                    HANASHI_BASE and HANASHI_GUIDE to <code>workflows/h3-studio-pair-api.json</code>.
-                  </li>
-                </ol>
-                <Button
-                  variant="small"
-                  id="recheck"
-                  disabled={renderer.checking}
-                  onClick={() => renderer.recheck()}
-                >
-                  <Icon as={RefreshCw} />
-                  Check setup
-                </Button>
-              </details>
             </>
           ),
         }}
@@ -309,9 +315,40 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
       <div id="boardHint">
         Drag a node by its header. Use the colored dots to connect or bypass a source.
       </div>
-      <p id="editError" role="alert">
-        {error}
-      </p>
+      {!candidate && !retry && (
+        <div id="renderStatus" aria-live="polite">
+          {!renderer.ready && (
+            <>
+              <span id="h3Help">
+                {renderer.checking ? 'Checking renderer…' : help[renderer.state ?? 'offline']}
+              </span>
+              {!renderer.checking && (
+                <Button variant="plain" id="recheck" onClick={() => renderer.recheck()}>
+                  <Icon as={RefreshCw} />
+                  Check again
+                </Button>
+              )}
+            </>
+          )}
+          {renderer.ready && problem && <span>{problem}</span>}
+        </div>
+      )}
+      {error && (
+        <div id="editError" role="alert">
+          {error}
+          {offerFallback && (
+            <Button
+              variant="small"
+              id="retryCompatible"
+              disabled={loading}
+              onClick={() => render(undefined, true)}
+            >
+              <Icon as={RefreshCw} />
+              Try compatibility mode
+            </Button>
+          )}
+        </div>
+      )}
       <div className="lookFooter">
         <Button
           variant="small"
@@ -339,6 +376,11 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
             <Icon as={Check} />
             Use this look
           </Button>
+        ) : retry ? (
+          <Button variant="primary" id="retryPreview" disabled={loading} onClick={() => render()}>
+            <Icon as={RefreshCw} />
+            Retry preview
+          </Button>
         ) : (
           <Button
             variant="primary"
@@ -347,7 +389,7 @@ export default function LookEditor({ selected, portrait, onClose, openSheet }: P
             onClick={() => render()}
           >
             <Icon as={Sparkles} />
-            Render preview{multiple ? ' · ' + plan.passes.length + ' passes' : ''}
+            Render preview
           </Button>
         )}
       </div>

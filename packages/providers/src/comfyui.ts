@@ -4,7 +4,9 @@ import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
-import type { Renderer, RenderInput, RenderReceipt } from './types.ts';
+import { maxGuides } from '@hanashi/contracts';
+import { portraitPrompt } from '@hanashi/domain';
+import { RenderRejected, type Renderer, type RenderInput, type RenderReceipt } from './types.ts';
 
 const graphSchema = z.record(
   z.string(),
@@ -32,6 +34,51 @@ type ComfyOptions = {
   fetchImpl?: (url: string, options: RequestInit) => Promise<Response>;
   pollMs?: number;
 };
+
+type Graph = z.infer<typeof graphSchema>;
+type Node = Graph[string];
+
+// Only extend direct H3 image inputs. A custom graph may preprocess a guide
+// or bind its mask elsewhere, so cloning arbitrary paired workflows is unsafe.
+function checkNativeInputs(graph: Graph, files: Node[], prompt: { node: Node; key: string }) {
+  const { node, key } = prompt;
+  if (
+    files.length !== 2 ||
+    key !== 'prompt' ||
+    !['MiniMaxH3XImageEncodeLowRAM', 'MiniMaxH3ImageConditioning'].includes(node.class_type)
+  )
+    return false;
+  const sources = files.map((_, i) => {
+    const link = node.inputs['images.image_' + (i + 1)];
+    if (Array.isArray(link) && link.length === 2 && link[1] === 0) return graph[link[0]];
+  });
+  if (!sources.every((source) => source?.class_type === 'LoadImage')) return false;
+  // A reversed or duplicated direct input would also edit the wrong picture in paired mode.
+  if (sources.some((source, i) => source !== files[i]))
+    throw Error('Connect the base portrait to picture 1 and the guide to picture 2.');
+  // Only the encoder input is cloned. Another consumer (including the mask
+  // output) would silently keep using the first guide for the entire edit.
+  for (const consumer of Object.values(graph)) {
+    for (const [input, link] of Object.entries(consumer.inputs)) {
+      if (consumer === node && input === 'images.image_2') continue;
+      if (Array.isArray(link) && link.length === 2 && graph[link[0]] === files[1]) return false;
+    }
+  }
+  return Object.keys(node.inputs).filter((name) => name.startsWith('images.')).length === 2;
+}
+
+function addGuides(graph: Graph, files: Node[], encoder: Node, count: number) {
+  let next = 1;
+  while (files.length < count + 1) {
+    while (Object.hasOwn(graph, String(next))) next++;
+    const id = String(next);
+    const guide = structuredClone(files[1]);
+    guide._meta = { title: 'HANASHI_GUIDE_' + files.length };
+    graph[id] = guide;
+    files.push(guide);
+    encoder.inputs['images.image_' + files.length] = [id, 0];
+  }
+}
 
 export function createComfyUI({
   workflowDir,
@@ -64,7 +111,20 @@ export function createComfyUI({
         );
       return file;
     });
-    return { graph, files, prompt: prompts[0], output };
+    return {
+      graph,
+      files,
+      prompt: prompts[0],
+      output,
+      native: checkNativeInputs(graph, files, prompts[0]),
+    };
+  }
+  async function supportsMultiReference() {
+    try {
+      return (await readWorkflow(true)).native;
+    } catch {
+      return false;
+    }
   }
   const rendererState: Renderer['rendererState'] = async (pair = false) => {
     if (!existsSync(graphFile(pair))) return 'missing';
@@ -85,27 +145,40 @@ export function createComfyUI({
     return 'offline';
   };
   async function request(signal: AbortSignal, path: string, options: RequestInit = {}) {
+    signal.throwIfAborted();
     const res = await fetchImpl(base + path, {
       ...options,
       signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
       redirect: 'error',
     }).catch(() => {
       signal.throwIfAborted();
-      throw Error('Cannot reach ComfyUI. Check COMFY_URL.');
+      throw Error('Cannot reach the image renderer. Check the connection and try again.');
     });
-    if (!res.ok) throw Error('ComfyUI returned ' + res.status + '. Check your H3 workflow and models.');
+    if (path === '/prompt' && (res.status === 400 || res.status === 422))
+      throw new RenderRejected('The image renderer did not accept the workflow.');
+    if (!res.ok)
+      throw Error('The image renderer returned ' + res.status + '. Check your workflow and models.');
     return res;
   }
   async function submit({
     image,
     guide,
+    guides,
     id,
     signal,
     vary,
     change,
     onQueued,
   }: RenderInput): Promise<RenderReceipt> {
-    const { graph, files, prompt, output } = await readWorkflow(!!guide);
+    const { graph, files, prompt, output, native } = await readWorkflow(!!guide || !!guides);
+    if (guides) {
+      if (guide || vary || guides.length < 2 || guides.length > maxGuides)
+        throw Error('Invalid set of reference images.');
+      if (!native)
+        throw new RenderRejected('This workflow needs separate edits. Try compatibility mode.');
+      addGuides(graph, files, prompt.node, guides.length);
+    }
+    const pictures = [image, ...(guides ?? (guide ? [guide] : []))];
     // Keep linked seed inputs intact. Only vary actual numeric inputs.
     const seed = vary ? randomInt(1, 2 ** 32) : undefined;
     if (seed !== undefined)
@@ -120,25 +193,23 @@ export function createComfyUI({
       }
     for (const [i, node] of files.entries()) {
       const form = new FormData();
-      const bytes = i === 1 && guide ? guide : image;
+      const suffix = i === 0 ? '' : i === 1 ? '-guide' : '-guide-' + i;
       form.append(
         'image',
-        new Blob([new Uint8Array(bytes)], { type: 'image/png' }),
-        id + (i ? '-guide.png' : '.png')
+        new Blob([new Uint8Array(pictures[i])], { type: 'image/png' }),
+        id + suffix + '.png'
       );
       const response = await request(signal, '/upload/image', { method: 'POST', body: form });
       node.inputs.image = z.object({ name: z.string().min(1) }).parse(await response.json()).name;
     }
-    prompt.node.inputs[prompt.key] =
-      'Preserve the identity, age and facial features of the woman in <Picture 1>. Photorealistic. ' +
-      change;
+    prompt.node.inputs[prompt.key] = portraitPrompt(change);
     const response = await request(signal, '/prompt', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt: graph }),
     });
     const accepted = z.object({ prompt_id: z.string().min(1) }).safeParse(await response.json());
-    if (!accepted.success) throw Error('ComfyUI did not accept the workflow.');
+    if (!accepted.success) throw Error('The image renderer did not accept the workflow.');
     const receipt = { promptId: accepted.data.prompt_id, output, seed };
     await onQueued?.(receipt);
     return receipt;
@@ -147,22 +218,30 @@ export function createComfyUI({
     const { signal, progress } = input;
     signal.throwIfAborted();
     const { promptId, output } = input.receipt ?? (await submit(input));
-    progress(input.receipt ? 'Reconnecting to your GPU render…' : 'Rendering the new look on your GPU…');
+    progress(input.receipt ? 'Reconnecting to your render…' : 'Rendering your portrait…');
     for (let i = 0; i < 300; i++) {
       await sleep(pollMs, null, { signal });
       const response = await request(signal, '/history/' + encodeURIComponent(promptId));
       const state = historySchema.parse(await response.json())[promptId];
       if (!state) continue;
       const file = z.object({ images: z.array(imageSchema).min(1) }).safeParse(state.outputs?.[output]);
-      if (!file.success) throw Error('No image returned. Check the ComfyUI queue.');
+      if (state.status?.status_str === 'error')
+        throw new RenderRejected('The renderer could not finish this portrait.');
+      if (!file.success) throw Error('The renderer did not return a finished portrait.');
       const image = file.data.images[0];
       const query = new URLSearchParams({ filename: image.filename });
       if (image.subfolder) query.set('subfolder', image.subfolder);
       if (image.type) query.set('type', image.type);
-      const rendered = await request(signal, '/view?' + query);
-      return 'data:image/png;base64,' + Buffer.from(await rendered.arrayBuffer()).toString('base64');
+      // History already identifies the finished file. A transient download
+      // failure can safely retry that GET once without submitting the graph.
+      const download = async () => (await request(signal, '/view?' + query)).arrayBuffer();
+      const bytes = await download().catch(async () => {
+        await sleep(pollMs, null, { signal });
+        return download();
+      });
+      return 'data:image/png;base64,' + Buffer.from(bytes).toString('base64');
     }
-    throw Error('ComfyUI is still busy. Check the render queue.');
+    throw Error('The renderer is still busy. Check the queue before trying again.');
   }
-  return { rendererState, edit };
+  return { rendererState, supportsMultiReference, edit };
 }
