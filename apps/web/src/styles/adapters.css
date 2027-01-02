@@ -22,6 +22,9 @@
   max-height: 90dvh;
   padding: 22px;
 }
+#nodeLibrary.browsingItems {
+  width: min(630px, 94vw);
+}
 #nodeLibrary .switch {
   margin: 16px 0 0;
 }
@@ -33,7 +36,8 @@
 .nodeOptions,
 .savedNodes {
   display: grid;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 .nodeOptions button,
 .savedNodes > div,
@@ -53,7 +57,7 @@
 }
 .nodeOptions button > i:first-child,
 .presetPreview > i,
-.loadPreset > i:first-child {
+.savedNodes :is(.loadPreset, .loadLook) > i:first-child {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -64,7 +68,7 @@
   border-radius: 9px;
 }
 .nodeOptions button > i:last-child,
-.loadPreset > i:last-child {
+.savedNodes :is(.loadPreset, .loadLook) > i:last-child {
   margin-left: auto;
 }
 #nodeLibrary strong,
@@ -83,16 +87,19 @@
   font-weight: 400;
 }
 .savedNodes > div {
-  gap: 4px;
-  padding: 6px;
+  gap: 2px;
+  padding: 7px;
+  flex-wrap: wrap;
 }
-.savedNodes .loadPreset {
+.savedNodes :is(.loadPreset, .loadLook) {
   flex: 1;
   min-width: 0;
   text-align: left;
-  padding: 4px;
+  gap: 13px;
+  padding: 5px;
+  justify-content: flex-start;
 }
-.savedNodes .loadPreset span {
+.savedNodes span {
   min-width: 0;
 }
 .deleteChoice {
@@ -107,8 +114,9 @@
   color: var(--accent);
 }
 #nodeLibrary img {
-  width: 56px;
-  height: 56px;
+  flex: none;
+  width: 64px;
+  height: 68px;
   object-fit: contain;
   border-radius: 7px;
   background: var(--warm);
@@ -126,10 +134,12 @@
   color: #a53d2f;
   margin: 10px 0;
 }
-#presetName {
+#presetName,
+#lookName {
   margin-top: 6px;
 }
-#confirmPreset {
+#confirmPreset,
+#confirmLook {
   width: 100%;
 }
 
@@ -433,7 +443,7 @@
     padding: 8px;
   }
 }
-@media (max-width: 500px) {
+@media (max-width: 580px) {
   #appearance .workflowToolbar h2 {
     flex: 1 1 calc(100% - 55px);
   }
@@ -441,8 +451,16 @@
     order: 1;
   }
   #appearance .workflowToolbar #addNode,
-  #appearance .workflowToolbar #showPresets {
+  #appearance .workflowToolbar #showPresets,
+  #appearance .workflowToolbar #saveLook {
     order: 2;
+  }
+  #appearance .workflowToolbar :is(#addNode, #showPresets, #saveLook) {
+    gap: 4px;
+    padding: 8px 5px;
+    font-size: 12px;
+    flex: 1;
+    white-space: nowrap;
   }
   #nodeLibrary {
     padding: 15px;

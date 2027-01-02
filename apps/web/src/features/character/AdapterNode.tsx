@@ -7,6 +7,7 @@ import {
   Image,
   ImagePlus,
   LayoutGrid,
+  Library,
   Leaf,
   Palette,
   Power,
@@ -39,8 +40,9 @@ interface Props {
   onExpand: () => void;
   onSheet: () => void;
   onSave: () => void;
+  onBrowse: () => void;
 }
-export function AdapterNode({ node, expanded, onExpand, onSheet, onSave }: Props) {
+export function AdapterNode({ node, expanded, onExpand, onSheet, onSave, onBrowse }: Props) {
   const { kind, enabled, mode, image, text } = node;
   const title = adapterTitle(kind);
   const file = useRef<HTMLInputElement>(null);
@@ -194,9 +196,18 @@ export function AdapterNode({ node, expanded, onExpand, onSheet, onSave }: Props
           )}
           {error && <p role="alert">{error}</p>}
           <div className="adapterFoot">
-            <Button className="savePreset" onClick={onSave} disabled={!!problem || busy}>
+            <Button
+              className="browseAssets"
+              aria-label={'Browse ' + title + ' assets'}
+              onClick={onBrowse}
+              disabled={busy}
+            >
+              <Icon as={Library} />
+              Browse
+            </Button>
+            <Button className="savePreset" onClick={onSave} disabled={!enabled || !!problem || busy}>
               <Icon as={BookmarkPlus} />
-              Save preset
+              Save asset
             </Button>
             <Button className="toggleAdapter" onClick={() => patch({ enabled: !enabled })}>
               {enabled ? 'Bypass' : 'Connect'}

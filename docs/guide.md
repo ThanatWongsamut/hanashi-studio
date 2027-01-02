@@ -1,6 +1,6 @@
 # Studio guide
 
-[Quick start](../README.md#quick-start) · [Character sheet](#build-a-character-reference-sheet) · [Looks](#edit-a-look-with-nodes) · [Codex](#connect-codex) · [MiniMax H3](#optional-minimax-h3-reference-editing-on-the-rtx-3090)
+[Quick start](../README.md#quick-start) · [Character sheet](#build-a-character-reference-sheet) · [Looks](#edit-a-look-with-nodes) · [Library](#local-assets-and-saved-looks) · [Codex](#connect-codex) · [MiniMax H3](#optional-minimax-h3-reference-editing-on-the-rtx-3090)
 
 From the repository root run `pnpm install --frozen-lockfile`, then `pnpm dev`. Open [Hanashi](http://127.0.0.1:8765). For regular use, `pnpm start` builds the UI and serves it on the same address. The server listens on loopback only. Set `PORT` to change it. See [Quick start](../README.md#quick-start) for pnpm setup.
 
@@ -35,7 +35,7 @@ Upload a portrait under **Character** and open **Reference sheet**. The original
 
 Open **Workflow** on the portrait. The **Background**, **Clothing** and **Hairstyle** shortcuts open the same editor. Drag headers to move nodes on desktop. **Reset layout** restores their positions. The same controls appear in a vertical stack on smaller screens.
 
-1. **Base portrait** supplies picture 1. It defaults to the uploaded original. Select **Identity → Neutral master → Use as look base** for a simple, fully clothed starting point. **Use original instead** switches back. Re-select the master and the general Reference after a reload. Applied styling nodes reopen with the current portrait.
+1. **Base portrait** supplies picture 1. It defaults to the uploaded original. Select **Identity → Neutral master → Use as look base** for a simple, fully clothed starting point. **Use original instead** switches back. Choose **Save look** to recover the master and connected reference after a reload. Applied styling nodes reopen with the current portrait.
 2. **Reference** accepts one optional picture. Select **Add reference** to choose a view from the character sheet or upload an edit guide. **Bypass** disconnects this source and keeps its picture available. **Connect** restores it. You can also click a teal socket or drag from the reference output to the matching input.
 3. **Look settings** controls framing and the edit prompt. Expand **Angle, expression & pose** or **Accessories, makeup & scene** to direct multiple details in text. A connected face, expression or pose photo takes priority over its corresponding text preset. Choose **Keep original**, **Chest-up**, **Waist-up** or **Full body**. Choosing an upper-body reference sets waist-up automatically. You can still change the framing or use a different guide for clothing. Framing is a request to the model. A wider shot needs a new render or an imported photo that includes the torso.
 4. Select **Render preview** or **Import edited image**. **Preview** appears only when a finished image is available. Compare it with **Show original**, switch back, then select **Use this look** to apply it. Changing an input clears the candidate. If an import fails, the previous preview remains available. Your applied portrait stays in place until you choose another one.
@@ -50,8 +50,8 @@ Open **Workflow** on the portrait. The **Background**, **Clothing** and **Hairst
 
 1. Open **Workflow → Add node**. Pick **Clothing**, **Hairstyle**, **Background**, **Accessories**, **Makeup**, **Season** or **Lighting**. Each feature has one node. Choosing it again opens that node. An existing typed description or matching general reference moves into the node.
 2. Pick an input mode. **Text** accepts a description or a quick suggestion. **Image** takes a JPEG, PNG or WebP by upload or drop. **From sheet** opens the matching slot and also lets you select another view. **Text + image** uses the photo for that feature and the text for adjustments, such as “Same cut, navy instead of red.”
-3. Click **Save preset**, give it a name and save. **Presets** applies a saved node to any character. Only that feature changes. To update a preset, save under the same name for the same feature. The trash icon and **Delete** remove a saved preset. An already applied copy stays on the canvas.
-4. Toggle **Bypass** to exclude a node without losing its inputs. **Connect** restores it. On desktop you can click a socket or drag between matching sockets. Click a feature in **Look settings** to open its node. The arrow collapses it. **×** removes it. **Clear** resets the working edits and keeps your named presets.
+3. Select **Save asset** on a connected node and name it. **Browse** opens the matching category. Choosing an asset replaces only that feature in your draft.
+4. Toggle **Bypass** to exclude a node without losing its inputs. **Connect** restores it. On desktop you can click a socket or drag between matching sockets. Click a feature in **Look settings** to open its node. The arrow collapses it. **×** removes it. **Clear** resets the working edits and keeps your library.
 5. Select **Render preview**. Studio combines connected photos and text in one render when the workflow supports it. **Copy prompt** copies the instructions for the selected workflow. With several photos, wait for Studio to check the workflow. You can still copy the prompt while the GPU is offline. On desktop, dragging a node changes only its position. Rendering and editing keep that position within the board. **Reset layout** restores the default arrangement.
 6. Check the face, hairline, clothing and hands in the result before selecting **Use this look**.
 
@@ -61,7 +61,24 @@ In a feature’s own prompt, `<Picture 2>` follows its attached photo. In **Othe
 
 Studio builds the prompt from fixed rules and uses the workflow’s saved seed. There is no separate language model choosing references, rewriting text or selecting a result. Reuse saved inputs for repeatability. A new upload can produce slightly different pixels when another browser resizes it. Changes to the model, graphics driver or renderer can also affect exact results.
 
-Unapplied edits stay in the open studio session. **Use this look** saves the current nodes with the applied portrait. Named presets are separate and survive switching the original portrait. Hidden inputs and bypassed nodes are excluded from the render request. The studio may resize guide copies to fit the local request limit. Your source files stay intact.
+Unsaved edits stay in the open studio session. **Use this look** saves the current styling nodes with the applied portrait in this browser. The studio may resize guide copies for rendering. Your source files stay intact.
+
+### Local assets and saved looks
+
+Use **Workflow → Library** to find the same assets and looks from any browser profile connected to this Studio library. Saving, opening and organizing items work with the image renderer offline.
+
+1. **Assets** contains Wardrobe, Hairstyles, Locations, Accessories, Makeup, Seasons and Lighting. Filter by category or search the name or prompt. For a café portrait, save a shirt and a hairstyle with **Text + image** and a location with **Text**. Select all three in turn to assemble a look.
+2. Set framing, pose and lighting, then choose **Save look**. You can do this before or after rendering. The look keeps the character name, original portrait, selected neutral master, connected reference, active styling inputs, brightness and warmth. Hidden text, inactive photos, bypassed nodes and the rest of the reference sheet stay out. A save must fit in a 28 MiB JSON request.
+3. Open **Library → Looks** and select the name to restore the draft. The thumbnail shows its base portrait. **Use with current base** keeps the character and base you are editing and brings in the saved styling and connected reference. A saved look keeps its own copies of the inputs, so changing a wardrobe item or deleting a location leaves the look intact.
+4. Select **Render preview** to generate a new image, or **Import edited image**. Only **Use this look** applies the finished preview and any restored character to the episode. The library stores the inputs. Download the approved portrait separately if you want to keep the exact rendered image.
+
+![Asset browser with a photo, a text-only location and a category filter](images/library-assets.png)
+
+![Saved looks with a choice to keep the current base portrait](images/library-looks.png)
+
+Use the pencil to rename an item. To replace its contents, save under the same name in the same category and check the **Update** button. Give a variation a different name to keep both. The trash icon asks for confirmation. Deleting an item leaves existing drafts and saved episodes intact.
+
+**Earlier browser presets** remain in the original profile at the original address. Open **Library → Assets → Browser presets** and select **Copy to library** to save one on disk. This leaves the browser copy in place. You can also use an older preset directly.
 
 ## Connect Codex
 
@@ -75,19 +92,19 @@ The script request uses an ephemeral read-only session in a temporary directory 
 
 | Where | What it keeps |
 | --- | --- |
-| This browser profile at this address | IndexedDB holds the source, applied look, node presets including their active photos, editable sheet and one prior image per edited view. Local storage holds story settings. Refreshing an active script tab reconnects it to the job. |
+| This browser profile at this address | IndexedDB holds the source, applied look, older browser presets, editable sheet and one prior image per edited view. Local storage holds story settings. Refreshing an active script tab reconnects it to the job. |
 | `episodes/` | Each saved script, brief and exact applied portrait. The studio rebuilds the library index from these folders at startup. |
 | `assets/<host_id>/<identity_version>/subtitles/` | The private subtitle profile and its fonts. Keep the font files at the relative paths listed in `preference.json`. |
-| `data/studio.sqlite` | The script index, job state, batch progress and ComfyUI receipt IDs. `data/owner.sqlite` prevents two servers from managing the same library. |
+| `data/studio.sqlite` | The script index, job state, batch progress, ComfyUI receipt IDs and the local asset and look library. Saved assets, looks and their images have no job expiry. `data/owner.sqlite` prevents two servers from managing the same library. |
 | `data/jobs/` | Original pictures submitted for batch generation, completed batch images and individual render previews. At startup the server removes jobs and their temporary files after 30 days in a finished or failed state. Paused work survives until resumed or cancelled. |
 | Configured ComfyUI instance | Uploaded images, the render queue and output files may remain on that computer. |
 
 ### Moving a project
 
-1. Export important views before changing browser profiles or clearing site data. Keep the source files separately. The character, editable sheet and presets live in your browser.
+1. Export important views before changing browser profiles or clearing site data. Keep the source files separately. The current character and editable sheet live in your browser. Copy older presets into the local library and save any looks you want to transfer.
 2. Stop Hanashi and let active exports finish. Copy the complete `episodes/`, `data/`, `workflows/` and `assets/` directories that exist under your library root. Keep them together under the new root. Include each subtitle profile and its original fonts so the saved checksums still match.
 3. Set `HANASHI_HOME` to the new root if it differs from the repository root. Use a different port for a separate library to keep browser storage separate. If you use [voice auditions](#optional-local-voice-auditions), transfer your private reference WAV and JSON pairs separately if stored elsewhere and restore the local model environment.
-4. Start Hanashi and open an earlier script and portrait. For an episode with timed captions, run `python workers/media/subtitles.py /path/to/library/episodes/your-episode-id` from the repository root to verify the profile, fonts and layout without writing a video. Keep the original library until these checks pass.
+4. Start Hanashi, check **Workflow → Library** and open an earlier script and portrait. For an episode with timed captions, run `python workers/media/subtitles.py /path/to/library/episodes/your-episode-id` from the repository root to verify the profile, fonts and layout without writing a video. Keep the original library until these checks pass.
 
 **Coming from the original app** — Stop the old server, install the workspace and restart on the same address. Existing folders are read in place. A new checkout can point `HANASHI_HOME` at the old library root. Clearing site data leaves disk files intact. Use only portraits you have permission to process. Yui is a generated example.
 
@@ -98,7 +115,7 @@ The browser controls work independently of ComfyUI. For new clothes, locations o
 1. Load the working single-reference H3 edit graph in ComfyUI. Use a single **Load Image** node and a **Save Image** output. Enter exactly `HANASHI_PROMPT` in the active positive edit prompt field. Disable prompt expansion.
 2. Export the workflow in **API format**. Save it at `workflows/h3-studio-api.json` under this project, creating the folder if necessary. Use a trusted graph. The server substitutes the image filename and prompt. Reference generation also varies supported sampler seeds.
 3. The default address is `http://127.0.0.1:8188`. If the GPU is on another machine, use a private connection or an SSH tunnel, for example `ssh -N -L 8188:127.0.0.1:8188 user@your-gpu-host`. Alternatively set `COMFY_URL` before starting the studio. Avoid exposing ComfyUI to the public internet.
-4. Below the portrait, choose **Background**, **Clothing** or **Hairstyle**. All three open the same editor and highlight the selected field. Choose presets or type your own description. Leave any field blank to retain the corresponding part of the original. Add other details for lighting, accessories or expression. You can combine changes in one render.
+4. Below the portrait, choose **Background**, **Clothing** or **Hairstyle**. All three open the same editor and highlight the selected field. Choose a suggestion, open **Library → Assets** or type your own description. Leave any field blank to retain the corresponding part of the original. Add other details for lighting, accessories or expression. You can combine changes in one render.
 5. **Render preview** sends the selected base and instructions to ComfyUI. The server may retain the uploads and outputs. Compare the new image with **Show original**, then select **Use this look** to apply it. Future edits start with the selected base and include the applied settings. Cancelling a request does not clear the ComfyUI queue.
 
 ### Add a second picture for guided edits

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Guide, Look } from '@hanashi/domain';
-import { adapterListSchema, type LookAdapter } from '@hanashi/contracts';
+import { adapterListSchema, type LibrarySummary, type LookAdapter } from '@hanashi/contracts';
 import { defaults, load, readPortrait, type Adjustments } from './images.ts';
 import { getStored, putStored } from './storage.ts';
 import { defaultPortrait } from '../../lib/api.ts';
@@ -22,6 +22,14 @@ interface SavedPortrait {
 }
 interface PortraitState {
   adapterDraft?: LookAdapter[];
+  sourceLook?: LibrarySummary;
+  draftIdentity?: {
+    original: HTMLImageElement;
+    master?: HTMLImageElement;
+    character: string;
+    brightness: number;
+    warmth: number;
+  };
   portrait?: Portrait;
   master?: HTMLImageElement;
   guide?: Guide;
@@ -29,6 +37,14 @@ interface PortraitState {
   draft?: Look;
 }
 export const usePortrait = create<PortraitState>(() => ({ linked: false }));
+// An opened look can have a different original and neutral master. Clearing
+// the draft must retain the selection for the character on the main screen.
+export const activeMaster = (s: PortraitState) => (s.draftIdentity ? s.draftIdentity.master : s.master);
+export function selectMaster(master?: HTMLImageElement) {
+  usePortrait.setState(({ draftIdentity }) =>
+    draftIdentity ? { draftIdentity: { ...draftIdentity, master } } : { master }
+  );
+}
 export const initialCrop = (image: HTMLImageElement) => ({
   ...defaults,
   fit: image.naturalWidth < image.naturalHeight,
@@ -69,7 +85,15 @@ export async function setPortrait(portrait: Portrait, resetLook = false) {
   usePortrait.setState({
     portrait,
     ...(resetLook
-      ? { master: undefined, guide: undefined, linked: false, draft: undefined, adapterDraft: undefined }
+      ? {
+          master: undefined,
+          guide: undefined,
+          linked: false,
+          draft: undefined,
+          adapterDraft: undefined,
+          draftIdentity: undefined,
+          sourceLook: undefined,
+        }
       : {}),
   });
   const { base, source, adjustments, look } = portrait;

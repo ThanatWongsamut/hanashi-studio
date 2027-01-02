@@ -9,6 +9,7 @@
 @import './looks.css' layer(components);
 @import './sheet.css' layer(components);
 @import './adapters.css' layer(components);
+@import './look-library.css' layer(components);
 
 @theme inline {
   --color-background: var(--paper);

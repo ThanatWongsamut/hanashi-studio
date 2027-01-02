@@ -1,7 +1,7 @@
 import { presetSchema, type AdapterKind, type LookAdapter } from '@hanashi/contracts';
-import { adapters, selectedInputs } from '@hanashi/domain';
+import { adapters } from '@hanashi/domain';
 import { usePortrait } from './portrait.ts';
-import { listStored, putStored, removeStored } from './storage.ts';
+import { listStored, removeStored } from './storage.ts';
 
 const empty: LookAdapter[] = [];
 export function currentAdapters(s: ReturnType<typeof usePortrait.getState>) {
@@ -50,21 +50,14 @@ export function removeAdapter(kind: AdapterKind) {
   usePortrait.setState((s) => ({ adapterDraft: currentAdapters(s).filter((n) => n.kind !== kind) }));
 }
 
-// Store each named preset separately. Editing a preset cannot rewrite the reference sheet.
+// The v1 prefix belongs to the IndexedDB key, not the id in the saved value.
 const prefix = 'look-preset-v1:';
-export const presetId = (kind: AdapterKind, name: string) =>
-  kind + ':' + name.trim().normalize('NFC').toLowerCase();
 export async function listPresets() {
   const records = await listStored<unknown>(prefix);
   return records.flatMap((item) => {
     const result = presetSchema.safeParse(item);
     return result.success ? [result.data] : [];
   });
-}
-export async function savePreset(name: string, node: LookAdapter) {
-  const id = presetId(node.kind, name);
-  const preset = presetSchema.parse({ id, name, adapter: selectedInputs({ ...node, enabled: true }) });
-  await putStored(prefix + id, preset);
 }
 export function deletePreset(id: string) {
   return removeStored(prefix + id);

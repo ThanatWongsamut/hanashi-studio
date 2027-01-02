@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { EpisodeSummary } from '@hanashi/contracts';
 import { episodes, jobs, type JobRow } from './schema.ts';
+import { libraryStore } from './library.ts';
+export { LibraryConflict } from './library.ts';
 export type { JobRow } from './schema.ts';
 
 const migrationsFolder = fileURLToPath(new URL('../migrations/', import.meta.url));
@@ -57,6 +59,7 @@ export async function openDatabase(directory: string) {
   }
   return {
     close,
+    library: libraryStore(db),
     async indexEpisodes(records: EpisodeSummary[]) {
       // The episode folders remain authoritative, including imports from older versions.
       await db.transaction(async (tx) => {
