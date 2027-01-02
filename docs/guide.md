@@ -73,11 +73,17 @@ The script request uses an ephemeral read-only session in a temporary directory 
 | --- | --- |
 | This browser profile at this address | IndexedDB holds the source, applied look, node presets including their active photos, editable sheet and one prior image per edited view. Local storage holds story settings. Refreshing an active script tab reconnects it to the job. |
 | `episodes/` | Each saved script, brief and exact applied portrait. The studio rebuilds the library index from these folders at startup. |
+| `assets/<host_id>/<identity_version>/subtitles/` | The private subtitle profile and its fonts. Keep the font files at the relative paths listed in `preference.json`. |
 | `data/studio.sqlite` | The script index, job state, batch progress and ComfyUI receipt IDs. `data/owner.sqlite` prevents two servers from managing the same library. |
 | `data/jobs/` | Original pictures submitted for batch generation, completed batch images and individual render previews. At startup the server removes jobs and their temporary files after 30 days in a finished or failed state. Paused work survives until resumed or cancelled. |
 | Configured ComfyUI instance | Uploaded images, the render queue and output files may remain on that computer. |
 
-**Moving a project** — Stop Hanashi first. Copy the complete `episodes/`, `data/` and `workflows/` directories to the new library. Set `HANASHI_HOME` to their parent if it differs from the repository root. Use a different port for a separate library so browser storage is separate, too. Export important views and keep source files separately before switching browser profiles or clearing site data.
+### Moving a project
+
+1. Export important views before changing browser profiles or clearing site data. Keep the source files separately. The character, editable sheet and presets live in your browser.
+2. Stop Hanashi and let active exports finish. Copy the complete `episodes/`, `data/`, `workflows/` and `assets/` directories that exist under your library root. Keep them together under the new root. Include each subtitle profile and its original fonts so the saved checksums still match.
+3. Set `HANASHI_HOME` to the new root if it differs from the repository root. Use a different port for a separate library to keep browser storage separate. If you use [voice auditions](#optional-local-voice-auditions), transfer your private reference WAV and JSON pairs separately if stored elsewhere and restore the local model environment.
+4. Start Hanashi and open an earlier script and portrait. For an episode with timed captions, run `python workers/media/subtitles.py /path/to/library/episodes/your-episode-id` from the repository root to verify the profile, fonts and layout without writing a video. Keep the original library until these checks pass.
 
 **Coming from the original app** — Stop the old server, install the workspace and restart on the same address. Existing folders are read in place. A new checkout can point `HANASHI_HOME` at the old library root. Clearing site data leaves disk files intact. Use only portraits you have permission to process. Yui is a generated example.
 
@@ -118,7 +124,9 @@ python workers/media/voice_sample.py qwen examples/cream-buns/episode.json \
   s04 s07 private/auditions private/references/sample.wav --seed 1201
 ```
 
-Both line IDs are inclusive in script order. Each reference produces a WAV and matching JSON with the passage, seed, model settings and timing. Choose a new output folder or seed for another take. The studio's saved script stays intact.
+Both line IDs are inclusive in script order. The worker sends each line’s saved `reading` to the voice model, preserving punctuation and contextual pronunciations such as 一回 (いっかい) and 一回り (ひとまわり). The studio’s saved script stays intact.
+
+Use a distinct filename stem for each reference. Each take produces a WAV and matching JSON with the spoken text, seed, model settings and timing. The worker preserves both files if another run finishes first. Choose a new output folder or seed for another take. Use a local filesystem that supports hard links for voice and video exports.
 
 ## Optional local subtitles
 
@@ -146,7 +154,7 @@ Create the profile with the same host ID and identity version as your script. If
 
 Each new episode needs its own `captions/timing.json` aligned to the final recording. Use integer `fps`, `frame_count`, `units` set to `frames` and `end` set to `exclusive`. Each interval has a `start` and an `end`. The `japanese` array stores cue `id`, script `line` and `display`. The `thai` array stores `line` and `thai`. Each entry in `words` has `cue_id`, `text` and a zero-based `characters` range ending just after the last spoken character. Use the approved display spellings. An existing `captions/default.json` can pin a reviewed timing file and export by checksum.
 
-In a local environment with Python 3.11+, NumPy, OpenCV, Pillow with RAQM, FFmpeg and ffprobe, check the layout first. The second command copies the audio from a clean 1080 × 1920 constant-rate BT.709 video with AAC into a new MP4. Substitute the actual paths.
+In a local environment with Python 3.11+, NumPy, OpenCV, Pillow with RAQM, FFmpeg and ffprobe, check the layout first. The second command copies the audio from a clean constant-rate BT.709 video with AAC into a new MP4. The picture must be 1080 × 1920 after rotation. For example, a phone recording stored at 1920 × 1080 with a 90° display rotation works. The worker applies the rotation once before placing captions. Substitute the actual paths.
 
 ```sh
 episode="episodes/your-episode-id"
@@ -169,7 +177,7 @@ For a cut with readings, supply `guides` in each Japanese cue. Each item covers 
 ]
 ```
 
-Include every spoken character once, skip punctuation and keep combined sounds such as `ちゃ` together. Use the pronunciation in context, including `wa` for the particle `は`. The worker checks the combined kana and romaji against the script. Romaji appears above all sound groups. Hiragana mode omits labels that would repeat the same hiragana already on screen.
+Include every spoken character once, skip punctuation and keep combined sounds such as `ちゃ` together. Use the pronunciation in context, including `wa` for the particle `は`. The worker checks the combined kana and romaji against the script. Equivalent readings such as `パン` and `ぱん` match. Always count character positions in the original display text. Romaji appears above all sound groups. Hiragana mode shows `ぱん` above `パン` and omits labels that would repeat hiragana already on screen.
 
 To have romaji follow Yui's voice, set `"highlight_romaji": true` alongside `"reading_mode": "romaji"` in `captions/timing.json`. The current Japanese group and its pronunciation change color together. Romaji returns to white during pauses. For example, when Yui says 二つ, both *futa* and *tsu* light up. Keep each reading inside one spoken group. A timing boundary inside `ちゃ` would split the sound *cha* and fails validation.
 

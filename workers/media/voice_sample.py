@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import random
 import sys
+import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,8 +27,32 @@ def passage(episode, first, last):
     start, end = ids.index(first), ids.index(last) + 1
     if start >= end:
         raise ValueError("Select a consecutive range in script order.")
-    text = "".join(line["original"] for line in lines[start:end])
-    return ids[start:end], text.replace("二つ", "ふたつ").replace("一つ", "ひとつ").replace("一回", "いっかい")
+    readings = []
+    for line in lines[start:end]:
+        reading = line.get("reading")
+        if not isinstance(reading, str) or not reading.strip():
+            raise ValueError(f"Missing pronunciation for line {line['id']}.")
+        readings.append(reading)
+    return ids[start:end], "".join(readings)
+
+
+def publish_take(target, wave, data, write_audio):
+    """Stage both files, then publish the WAV last without replacing either name."""
+    sidecar = target.with_suffix(".json")
+    with tempfile.TemporaryDirectory(dir=target.parent) as directory:
+        audio = Path(directory) / "take.wav"
+        metadata = Path(directory) / "take.json"
+        write_audio(audio, wave, data["rate"], subtype="FLOAT")
+        metadata.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        # Another audition may have finished while this one was rendering.
+        os.link(metadata, sidecar)
+        try:
+            os.link(audio, target)
+        except OSError:
+            with contextlib.suppress(FileNotFoundError):
+                if sidecar.samefile(metadata):
+                    sidecar.unlink()
+            raise
 
 
 def load_engine(engine, torch):
@@ -102,16 +127,19 @@ def main():
     except ValueError as error:
         parser.error(str(error))
     args.output.mkdir(parents=True, exist_ok=True)
+    targets = [args.output / f"{args.engine}-{ref.stem}-{args.first}-{args.last}-{args.seed}.wav"
+               for ref in args.refs]
+    if len(set(targets)) != len(targets):
+        parser.error("Use distinct reference filenames for each take.")
+    if any(path.exists() or path.with_suffix(".json").exists() for path in targets):
+        parser.error("Choose a new output directory or seed.")
     import numpy as np
     import soundfile as sf
     import torch
     torch.set_num_threads(6)
     print(args.engine, torch.cuda.get_device_name(0), flush=True)
     render, settings = load_engine(args.engine, torch)
-    for ref in args.refs:
-        target = args.output / f"{args.engine}-{ref.stem}-{args.first}-{args.last}-{args.seed}.wav"
-        if target.exists() or target.with_suffix(".json").exists():
-            raise FileExistsError("Choose a new output directory or seed.")
+    for ref, target in zip(args.refs, targets, strict=True):
         transcript = json.loads(ref.with_suffix(".json").read_text(encoding="utf8"))["text"]
         random.seed(args.seed)
         np.random.seed(args.seed)
@@ -129,8 +157,10 @@ def main():
         data = dict(engine=args.engine, settings=settings, seed=args.seed, line_ids=ids,
                     text=text, reference=ref.name, reference_sha256=hashlib.sha256(ref.read_bytes()).hexdigest(),
                     **stats)
-        sf.write(target, wave, sr, subtype="FLOAT")
-        target.with_suffix(".json").write_text(json.dumps(data, indent=2, ensure_ascii=False)+"\n")
+        try:
+            publish_take(target, wave, data, sf.write)
+        except FileExistsError:
+            parser.error("Another take already exists. Choose a new output directory or seed.")
         print(target.name, stats, flush=True)
 
 

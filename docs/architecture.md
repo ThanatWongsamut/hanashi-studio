@@ -48,8 +48,9 @@ Closing the browser leaves the server running. Reopening the same sheet loads it
 | `episodes/ep-<timestamp>-<suffix>/` | `episode.json`, `studio.json` and the submitted `look/approved.png`. The startup scan indexes earlier summaries without rewriting files. |
 | `data/` | `studio.sqlite` tracks jobs and indexes scripts. A separate SQLite write lock on `owner.sqlite` protects recovery. `jobs/` stores image files. See [retention](guide.md#storage-and-recovery). |
 | `workflows/` | Private [ComfyUI API graphs](../workflows/README.md). |
+| `assets/` | Private host assets, including each identity’s subtitle profile and fonts. The subtitle worker resolves them relative to the episode’s library. |
 
-`HANASHI_HOME` sets the parent of `episodes/`, `data/` and `workflows/`. It defaults to the repository root. `PORT`, `CODEX_BIN` and `COMFY_URL` configure the listener and integrations. Keep `/yui.png` stable because its full URL identifies the sample sheet. The reader accepts the legacy `relationship` string so older JSON downloads keep it. The current generation schema stays strict and omits that field. A different port creates a different browser origin.
+`HANASHI_HOME` sets the library root for the server. It defaults to the repository root. Keep `episodes/`, `data/`, `workflows/` and `assets/` together when [moving the library](guide.md#moving-a-project). `PORT`, `CODEX_BIN` and `COMFY_URL` configure the listener and integrations. Keep `/yui.png` stable because its full URL identifies the sample sheet. The reader accepts the legacy `relationship` string so older JSON downloads keep it. The current generation schema stays strict and omits that field. A different port creates a different browser origin.
 
 The [web server](../apps/api/src/routes/web.ts) serves allowlisted build assets or Vite middleware. Keep personal files outside the public directory. Pino request logging is disabled. Do not add request bodies, prompts, images or tokens to logs.
 

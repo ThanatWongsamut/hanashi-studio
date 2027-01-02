@@ -3,6 +3,8 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -10,7 +12,7 @@ from unittest.mock import patch
 import numpy as np
 from PIL import ImageFont, features
 
-from workers.media.subtitles import layers, load, read, reading_tile, validate
+from workers.media.subtitles import encode, layers, load, probe, read, reading_tile, validate
 
 
 class SubtitleTests(unittest.TestCase):
@@ -88,6 +90,34 @@ class SubtitleTests(unittest.TestCase):
             actual = validate(self.script, self.timing)
             self.assertEqual(original, actual)
             self.assertEqual(actual[2][29]["text"], "食べちゃった")
+
+    def test_katakana_and_hiragana_share_a_reading_without_changing_the_display(self):
+        line = self.script["lines"][0]
+        line.update(display="パン。", reading="パン。", romaji="Pan.", thai="ขนมปัง")
+        guide = dict(characters=[0, 2], text="パン", kana="ぱん", romaji="pan")
+        cue = dict(id="a", line=line["id"], display=line["display"], guides=[guide], start=1, end=55)
+        word = dict(cue_id="a", text="パン", characters=[0, 2], start=5, end=45)
+        self.timing.update(japanese=[cue], words=[word], highlight_romaji=True)
+        self.timing["thai"][0]["thai"] = line["thai"]
+        for mode in ("romaji", "hiragana"):
+            self.timing["reading_mode"] = mode
+            for kana in ("ぱん", "パン", "ﾊﾟﾝ"):
+                with self.subTest(mode=mode, kana=kana):
+                    guide["kana"] = kana
+                    jp, _, spoken = validate(self.script, self.timing)
+                    self.assertEqual(jp[5]["display"], "パン。")
+                    self.assertEqual(spoken[5]["characters"], [0, 2])
+                    self.assertEqual(guide["kana"], kana)
+        guide["kana"] = "バン"
+        with self.assertRaisesRegex(ValueError, "Readings differ"):
+            validate(self.script, self.timing)
+
+    def test_hiragana_mode_skips_an_equivalent_label_supplied_in_katakana(self):
+        cue = dict(id="a", display="こーひー", guides=[
+            dict(characters=[0, 4], text="こーひー", kana="コーヒー", romaji="kōhī"),
+        ])
+        with patch("workers.media.subtitles.typeset", return_value=(None, 83, 500, 100, 0, 0)):
+            self.assertIsNone(reading_tile({"japanese": {}}, cue, "hiragana", 100))
 
     def test_romaji_highlight_follows_spoken_spans_and_clears_on_pauses(self):
         self.with_guides()
@@ -203,6 +233,68 @@ class SubtitleTests(unittest.TestCase):
                 first["guides"][0]["text"] = "一"
             with self.assertRaisesRegex(ValueError, "reading guides"):
                 validate(self.script, self.timing)
+
+
+class VideoOrientationTests(unittest.TestCase):
+    timing = dict(fps=25, frame_count=5)
+
+    def probe_video(self, **metadata):
+        video = dict(codec_type="video", width=1080, height=1920, color_space="bt709",
+                     avg_frame_rate="25/1", r_frame_rate="25/1", nb_frames="5",
+                     start_time="0", duration="0.2")
+        audio = dict(codec_type="audio", codec_name="aac", start_time="0", duration="0.2")
+        streams = json.dumps({"streams": [video | metadata, audio]})
+        with patch("workers.media.subtitles.subprocess.check_output", return_value=streams):
+            return probe(Path("source.mp4"), self.timing)
+
+    def test_uses_display_matrix_first_and_clockwise_legacy_tags_as_fallback(self):
+        landscape = dict(width=1920, height=1080, tags={"rotate": "90"})
+        self.assertEqual(self.probe_video(**landscape), 270)
+        self.assertEqual(self.probe_video(**landscape, side_data_list=[{"rotation": 90}]), 90)
+        self.assertEqual(self.probe_video(side_data_list=[{"rotation": -180}]), 180)
+        self.assertEqual(self.probe_video(), 0)
+
+    def test_rejects_wrong_display_size_and_unsupported_angles_before_encoding(self):
+        for metadata in (dict(tags={"rotate": "90"}), dict(side_data_list=[{"rotation": -90}]),
+                         dict(side_data_list=[{"rotation": 45}])):
+            with self.subTest(metadata=metadata), self.assertRaisesRegex(ValueError, "rotation"):
+                self.probe_video(**metadata)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "Requires FFmpeg")
+    def test_rotated_phone_video_exports_upright_and_landscape_display_is_rejected(self):
+        def ffmpeg(*args):
+            return subprocess.check_output(["ffmpeg", "-nostdin", "-v", "error", *args], timeout=30)
+
+        display_rotation = b"-display_rotation" in ffmpeg("-hide_banner", "-h", "full")
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            # The left half becomes the bottom half after a 90 degree counterclockwise turn.
+            for size in ("1920x1080", "1080x1920"):
+                source, rotated = folder / f"{size}.mp4", folder / f"{size}-turned.mp4"
+                ffmpeg("-f", "lavfi", "-i", f"color=black:s={size}:r=25:d=0.2,"
+                       "drawbox=x=0:y=0:w=iw/2:h=ih:color=white:t=fill",
+                       "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo:d=0.2",
+                       "-colorspace", "bt709", "-c:v", "libx264", "-preset", "ultrafast",
+                       "-c:a", "aac", source)
+                if display_rotation:
+                    ffmpeg("-display_rotation:v:0", "90", "-i", source, "-c", "copy", rotated)
+                else:
+                    ffmpeg("-i", source, "-c", "copy", "-metadata:s:v:0", "rotate=90", rotated)
+                output = folder / f"{size}-out.mp4"
+                if size == "1080x1920":
+                    with self.assertRaisesRegex(ValueError, "rotation"):
+                        encode(rotated, output, self.timing, [[]] * 5)
+                    self.assertFalse(output.exists())
+                    continue
+                tile = np.full((40, 60, 4), 255, dtype=np.uint8)
+                encode(rotated, output, self.timing, [[(tile, 500, 200)]] * 5)
+                self.assertEqual(probe(output, self.timing), 0)
+                pixels = ffmpeg("-i", output, "-frames:v", "1", "-pix_fmt", "gray",
+                                "-f", "rawvideo", "-")
+                frame = np.frombuffer(pixels, np.uint8).reshape(1920, 1080)
+                self.assertGreater(frame[205:235, 505:555].min(), 240)
+                self.assertLess(frame[250:950].max(), 10)
+                self.assertGreater(frame[970:].min(), 245)
 
 
 if __name__ == "__main__":

@@ -57,6 +57,13 @@ def silent(char):
     return char.isspace() or unicodedata.category(char).startswith("P")
 
 
+def hiragana(reading):
+    """Fold kana width and script without touching the display text or its offsets."""
+    # The ordinary katakana and hiragana blocks have the same order, 0x60 apart.
+    return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c
+                   for c in unicodedata.normalize("NFKC", reading))
+
+
 def check_guides(cues, line):
     """Verify the supplied pronunciation in context, including particles and counters."""
     kana, latin = [], []
@@ -65,13 +72,14 @@ def check_guides(cues, line):
         pos = 0
         for guide in cue.get("guides", []):
             a, b = guide["characters"]
+            reading = hiragana(guide["kana"])
             if (type(a) is not int or type(b) is not int or not pos <= a < b <= len(text)
                     or text[a:b] != guide["text"] or any(map(silent, text[a:b]))
                     or not all(map(silent, text[pos:a]))
-                    or not re.fullmatch(r"[ぁ-ゖー]+", guide["kana"])
+                    or not re.fullmatch(r"[ぁ-ゖー]+", reading)
                     or not re.fullmatch(r"[a-zA-ZāīūēōĀĪŪĒŌ]+", guide["romaji"])):
                 raise ValueError(f"Check reading guides in {cue['id']}.")
-            kana.append(guide["kana"])
+            kana.append(reading)
             latin.append(guide["romaji"])
             pos = b
         if not all(map(silent, text[pos:])):
@@ -80,7 +88,7 @@ def check_guides(cues, line):
     def letters(text):
         return "".join(c for c in text if c.isalpha()).casefold()
 
-    if (letters("".join(kana)) != letters(line["reading"])
+    if (letters("".join(kana)) != letters(hiragana(line["reading"]))
             or letters("".join(latin)) != letters(line["romaji"])):
         raise ValueError(f"Readings differ from the saved script at {line['id']}.")
 
@@ -283,11 +291,11 @@ def reading_tile(style, cue, mode, origin_x, active=None):
     font, size, width, _, ox, _ = typeset(style, "japanese", text, scale)
     labels = []
     for guide in cue["guides"]:
-        if mode == "hiragana" and guide["text"] == guide["kana"]:
+        label = guide["romaji"] if mode == "romaji" else hiragana(guide["kana"])
+        if mode == "hiragana" and guide["text"] == label:
             continue
         a, b = guide["characters"]
         middle = ox + sum(font.getlength(text[:i], language="ja") for i in (a, b)) / 2
-        label = guide["romaji" if mode == "romaji" else "kana"]
         lit = mode == "romaji" and active is not None and active[0] <= a and b <= active[1]
         labels.append((round(middle), label, lit))
     if not labels:
@@ -374,25 +382,41 @@ def probe(path, timing):
     ]))["streams"]
     video = next((s for s in streams if s["codec_type"] == "video"), {})
     audio = next((s for s in streams if s["codec_type"] == "audio"), {})
+    # FFprobe's display matrix is counterclockwise. Legacy rotate tags are clockwise.
+    matrix = next((item["rotation"] for item in video.get("side_data_list", [])
+                   if "rotation" in item), None)
+    angle = float(matrix) if matrix is not None else -float(video.get("tags", {}).get("rotate", 0))
+    if angle % 90:
+        raise ValueError("Use a video rotation in multiples of 90 degrees.")
+    rotation = int(angle) % 360
+    width, height = video.get("width"), video.get("height")
+    if rotation in (90, 270):
+        width, height = height, width
+    if (width, height) != (1080, 1920):
+        raise ValueError("The video must display at 1080 × 1920 after rotation.")
     fps = timing["fps"]
-    if (video.get("width") != 1080 or video.get("height") != 1920
-            or video.get("color_space") != "bt709" or audio.get("codec_name") != "aac"
+    if (video.get("color_space") != "bt709" or audio.get("codec_name") != "aac"
             or Fraction(video["avg_frame_rate"]) != fps or Fraction(video["r_frame_rate"]) != fps
             or int(video["nb_frames"]) != timing["frame_count"]
             or any(abs(float(s["start_time"])) > 1 / fps or
                    abs(float(s["duration"]) * fps - timing["frame_count"]) > 1
                    for s in (video, audio))):
         raise ValueError("Use a matching 1080 × 1920 constant-rate BT.709 clip with AAC audio.")
+    return rotation
 
 
 def encode(source, output, timing, captions):
     if output.suffix.lower() != ".mp4" or output.exists():
         raise ValueError("Choose a new .mp4 path to preserve prior exports.")
     source = source.resolve()
+    rotation = probe(source, timing)
+    # Raw frames have no dimensions. Apply exactly the transform checked above.
+    orient = {0: "null", 90: "transpose=cclock", 180: "hflip,vflip", 270: "transpose=clock"}
     ffmpeg = ["ffmpeg", "-v", "error", "-nostdin", "-xerror", "-filter_threads", "2"]
     local = ["-protocol_whitelist", "file", "-i", str(source)]
     raw = ["-f", "rawvideo", "-pix_fmt", "bgr24"]
-    decode = ffmpeg + local + ["-map", "0:v:0", "-vf", "scale=in_color_matrix=bt709", *raw, "-"]
+    decode = ffmpeg + ["-noautorotate", *local, "-map", "0:v:0",
+                       "-vf", f"{orient[rotation]},scale=in_color_matrix=bt709", *raw, "-"]
     with tempfile.TemporaryDirectory(dir=output.parent) as directory:
         temp = Path(directory) / "render.mp4"
         write = ffmpeg + [
@@ -438,14 +462,14 @@ def main():
     if args.output and not args.video:
         parser.error("--output needs a clean --video")
     style, timing, tracks = load(args.episode.resolve(), args.timing, args.readings, args.highlight_romaji)
-    if args.video:
-        probe(args.video, timing)
     readings = timing.get("reading_mode", "off")
     highlight = readings == "romaji" and timing.get("highlight_romaji", False)
     captions = layers(style, tracks, readings, highlight)
     if args.output:
         encode(args.video, args.output, timing, captions)
     else:
+        if args.video:
+            probe(args.video, timing)
         for _ in captions:
             pass
     print(json.dumps({
